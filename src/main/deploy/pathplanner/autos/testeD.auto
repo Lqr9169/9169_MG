@@ -1,0 +1,55 @@
+{
+  "version": "2025.0",
+  "command": {
+    "type": "sequential",
+    "data": {
+      "commands": [
+        {
+          "type": "named",
+          "data": {
+            "name": "segura"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Rotina1M"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Rotina2T"
+          }
+        },
+        {
+          "type": "named",
+          "data": {
+            "name": "pontuaT"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Rotina3T"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Rotina4T"
+          }
+        },
+        {
+          "type": "named",
+          "data": {
+            "name": "coleta"
+          }
+        }
+      ]
+    }
+  },
+  "resetOdom": true,
+  "folder": null,
+  "choreoAuto": false
+}

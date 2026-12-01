@@ -8,16 +8,16 @@ package frc.robot.commands;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
-import frc.robot.subsystems.ManipuloSub;
+import frc.robot.subsystems.Pivo_Sub;
 import frc.robot.RobotContainer;
-import frc.robot.subsystems.ElevadorSub;
-import frc.robot.subsystems.ManipuladorSub;
+import frc.robot.subsystems.Elevator_Sub;
+import frc.robot.subsystems.Intake_And_OutTake_Sub;
 
 
 /** An example command that uses an example subsystem. */
-public class ManipuladorDispCMD extends Command {
+public class Intake_CMD extends Command {
   @SuppressWarnings({"PMD.UnusedPrivateField", "PMD.SingularField"})
-  private final ManipuladorSub MCsub;
+  private final Intake_And_OutTake_Sub MCsub;
   double velo;
   Timer time;
   
@@ -27,7 +27,7 @@ public class ManipuladorDispCMD extends Command {
    *
    * @param subsystem The subsystem used by this command.
    */
-  public ManipuladorDispCMD(ManipuladorSub MCsub, double velo) {
+  public Intake_CMD(Intake_And_OutTake_Sub MCsub, double velo) {
     this.velo = velo;
     this.MCsub = MCsub;
     time = new Timer();
@@ -48,7 +48,6 @@ public class ManipuladorDispCMD extends Command {
   @Override
   public void execute() {
     
-   
   }
     
   
@@ -56,7 +55,7 @@ public class ManipuladorDispCMD extends Command {
   // Called once the command ends or is interrupted.
   @Override
   public void end(boolean interrupted) {
-    MCsub.Mdisp.stopMotor();
+    MCsub.Metodoverica();
     time.stop();
     
   }
@@ -64,6 +63,6 @@ public class ManipuladorDispCMD extends Command {
   // Returns true when the command should end.
   @Override
   public boolean isFinished() {
-    return time.get() > 0.2;
+    return MCsub.Manipulator_SPK.getOutputCurrent() >= 39 && time.get() > 0.1;
   }
 }

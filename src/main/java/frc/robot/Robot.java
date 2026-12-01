@@ -15,10 +15,10 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
-import frc.robot.subsystems.ElevAngSub;
-import frc.robot.subsystems.ManipuloSub;
-import frc.robot.subsystems.ElevadorSub;
-import frc.robot.subsystems.ManipuladorSub;
+import frc.robot.subsystems.Angle_Sub;
+import frc.robot.subsystems.Pivo_Sub;
+import frc.robot.subsystems.Elevator_Sub;
+import frc.robot.subsystems.Intake_And_OutTake_Sub;
 
 
 public class Robot extends TimedRobot {
@@ -58,27 +58,27 @@ public class Robot extends TimedRobot {
 
         seguidorElv
         .apply(globalConfig)
-        .follow(Constants.Elev_E, true);
+        .follow(Constants.Elev_ME, true);
 
         seguidorManipulo1
         .apply(globalConfig)
-        .follow(Constants.Manipulo_AngE,true);
+        .follow(Constants.Inc_Up,true);
 
         seguidorManipulo2
         .apply(globalConfig)
-        .follow(Constants.Manipulo_AngE,false);
+        .follow(Constants.Inc_Up,false);
 
         seguidorElvAng
         .apply(globalConfig)
-        .follow(Constants.ElevAng_E, true);
+        .follow(Constants.Ang_ME, true);
 
 
-        ElevadorSub.Elev1.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-        ElevadorSub.Elev2.configure(seguidorElv, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-        ManipuloSub.Mrot1.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-        ElevAngSub.ElevAngMotorE.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-        ElevAngSub.ElevAngMotorD.configure(seguidorElvAng, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-        ManipuladorSub.Mdisp.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+        Elevator_Sub.Elevator_SPKE.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+        Elevator_Sub.Elevator_SPKD.configure(seguidorElv, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+        Pivo_Sub.Mrot1.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+        Angle_Sub.Angle_SPKE.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+        Angle_Sub.Angle_SPKD.configure(seguidorElvAng, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+        Intake_And_OutTake_Sub.Manipulator_SPK.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
     }
 
     @Override
@@ -87,14 +87,14 @@ public class Robot extends TimedRobot {
         CommandScheduler.getInstance().run();
         
         
-        SmartDashboard.putNumber("encoderElev1", ElevadorSub.Elev1.getEncoder().getPosition());
-        SmartDashboard.putNumber("encoderRot", ManipuloSub.rotAtual);
-        SmartDashboard.putNumber("encoderMangulo", ManipuloSub.incAtual);
-        SmartDashboard.putNumber("encoderManipulador", ManipuladorSub.Mdisp.getEncoder().getPosition());
-        SmartDashboard.putNumber("corrente_manipulo", ManipuladorSub.Mdisp.getOutputCurrent());
-        SmartDashboard.putNumber("ang_elev", ElevAngSub.encoder.get() * 360);
+        SmartDashboard.putNumber("encoderElev1", Elevator_Sub.Elevator_SPKE.getEncoder().getPosition());
+        SmartDashboard.putNumber("encoderRot", Pivo_Sub.rotAtual);
+        SmartDashboard.putNumber("encoderMangulo", Pivo_Sub.incAtual);
+        SmartDashboard.putNumber("encoderManipulador", Intake_And_OutTake_Sub.Manipulator_SPK.getEncoder().getPosition());
+        SmartDashboard.putNumber("corrente_manipulo", Intake_And_OutTake_Sub.Manipulator_SPK.getOutputCurrent());
+        SmartDashboard.putNumber("ang_elev", Angle_Sub.encoder.get() * 360);
         
-       
+        SmartDashboard.putBoolean("fim de curso", Elevator_Sub.fim_De_Curso.get());
     
     }
 
@@ -114,6 +114,8 @@ public class Robot extends TimedRobot {
         if (m_autonomousCommand != null) {
             CommandScheduler.getInstance().schedule(m_autonomousCommand);
         }
+
+        m_robotContainer.setAutonomousMode(true);
     }
 
     @Override
@@ -128,7 +130,7 @@ public class Robot extends TimedRobot {
             CommandScheduler.getInstance().cancel(m_autonomousCommand);
         }
 
-        
+        m_robotContainer.setAutonomousMode(false);
     }
 
     @Override
