@@ -6,12 +6,12 @@ package frc.robot.commands;
 
 
 import edu.wpi.first.wpilibj2.command.Command;
-import frc.robot.subsystems.ElevadorSub;
+import frc.robot.subsystems.Elevator_Sub;
 
 /** An example command that uses an example subsystem. */
-public class ElevadorCMD extends Command {
+public class Elevator_CMD extends Command {
   @SuppressWarnings({"PMD.UnusedPrivateField", "PMD.SingularField"})
-  private final ElevadorSub elevSub;
+  private final Elevator_Sub elevSub;
   double setpoint;
   double erro;
 
@@ -20,7 +20,7 @@ public class ElevadorCMD extends Command {
    *
    * @param subsystem The subsystem used by this command.
    */
-  public ElevadorCMD(ElevadorSub elevSub, double setpoint) {
+  public Elevator_CMD(Elevator_Sub elevSub, double setpoint) {
     this.elevSub = elevSub;
     this.setpoint = setpoint;
     // Use addRequirements() here to declare subsystem dependencies.
@@ -36,12 +36,14 @@ public class ElevadorCMD extends Command {
   // Called every time the scheduler runs while the command is scheduled.
   @Override
   public void execute() {
-    erro = setpoint - elevSub.Elev1.getEncoder().getPosition();
+    erro = setpoint - elevSub.Elevator_SPKE.getEncoder().getPosition();
   }
 
   // Called once the command ends or is interrupted.
   @Override
-  public void end(boolean interrupted) {}
+  public void end(boolean interrupted) {
+    System.out.println("elevator");
+  }
 
   // Returns true when the command should end.
   @Override

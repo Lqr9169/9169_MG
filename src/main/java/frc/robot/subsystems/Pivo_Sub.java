@@ -15,7 +15,7 @@ import frc.robot.RobotContainer;
 
 
 
-public class ManipuloSub extends SubsystemBase{
+public class Pivo_Sub extends SubsystemBase{
 
         public static  SparkMax Mrot1;
         public static  SparkMax Mrot2;
@@ -30,10 +30,10 @@ public class ManipuloSub extends SubsystemBase{
         private SlewRateLimiter rampA, rampB;
         double Kp1 = 0.001, Kp2 = 0.001;
     
-    public ManipuloSub() {
+    public Pivo_Sub() {
     
-        Mrot1 = new SparkMax(Constants.Manipulo_AngE, MotorType.kBrushless);
-        Mrot2 = new SparkMax(Constants.Manipulo_AngD, MotorType.kBrushless);
+        Mrot1 = new SparkMax(Constants.Inc_Up, MotorType.kBrushless);
+        Mrot2 = new SparkMax(Constants.Inc_Down, MotorType.kBrushless);
 
         
         
@@ -44,22 +44,22 @@ public class ManipuloSub extends SubsystemBase{
 
     public void setRotacao(double graus) {
         speed = 0.5;
-        Kp1 = 0.0018;
-        Kp2 = 0.0018;
+        Kp1 = 0.0015;
+        Kp2 = 0.0015;
         alvoRot = graus;
     }
     public void setInclinacao(double graus) {
-        speed = 1;
-        Kp1 = 0.0029;
-        Kp2 = 0.0029;
+        speed = 0.2;
+        Kp1 = 0.0022;
+        Kp2 = 0.0022;
         alvoInc = graus;
     }
 
     @Override
     public void periodic() {
 
-        pidRot = new PIDController(Kp1, 0.0, 0.0);
-        pidInc = new PIDController(Kp2, 0.0, 0.0);
+        pidRot = new PIDController(Kp1, 0.0, 0);
+        pidInc = new PIDController(Kp2, 0.0, 0);
 
         //Motor 1
             encoderA = Mrot1.getEncoder().getPosition();
@@ -79,12 +79,12 @@ public class ManipuloSub extends SubsystemBase{
         incAtual = (AnguloB - AnguloA) / 2.0;
 
 
-        if (RobotContainer.joystick.getLeftTriggerAxis() > 0.05) {
+        if (RobotContainer.joystick.getLeftTriggerAxis() > 0.05 && RobotContainer.joystick.leftBumper().getAsBoolean() == false) {
 
             alvoInc = alvoInc + 1;
         }
 
-        else if (RobotContainer.joystick.getRightTriggerAxis() > 0.05) {
+        else if (RobotContainer.joystick.getRightTriggerAxis() > 0.05 && RobotContainer.joystick.leftBumper().getAsBoolean() == false) {
 
            alvoInc = alvoInc - 1;
         }

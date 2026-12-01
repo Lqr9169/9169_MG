@@ -7,16 +7,16 @@ import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Constants;
 import frc.robot.Robot;
 import frc.robot.RobotContainer;
-import frc.robot.subsystems.ManipuloSub;
+import frc.robot.subsystems.Pivo_Sub;
 
 
-public class Inclinacao extends Command {
+public class Incline_CMD extends Command {
 
-  private final ManipuloSub MRsub;
+  private final Pivo_Sub MRsub;
   double setpoint;
   double erro;
 
-  public Inclinacao(ManipuloSub MRsub, double graus) {
+  public Incline_CMD(Pivo_Sub MRsub, double graus) {
     setpoint = graus;
     this.MRsub = MRsub;
 
@@ -48,6 +48,6 @@ public class Inclinacao extends Command {
   @Override
   public boolean isFinished() {
 
-    return Math.abs(erro) <= 7.5;
+    return Math.abs(erro) <= 3;
   }
 }

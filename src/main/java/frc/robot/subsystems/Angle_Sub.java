@@ -12,17 +12,17 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
 import frc.robot.RobotContainer;
 
-public class ElevAngSub extends SubsystemBase{
-public static SparkMax ElevAngMotorE;
-public static SparkMax ElevAngMotorD;
+public class Angle_Sub extends SubsystemBase{
+public static SparkMax Angle_SPKE;
+public static SparkMax Angle_SPKD;
 PIDController pid;
 double setpoint = Constants.Ang_Default;//275;
 SlewRateLimiter ramp;
 public static DutyCycleEncoder encoder;
-    public ElevAngSub(){
-        ElevAngMotorE = new SparkMax(Constants.ElevAng_E, MotorType.kBrushless);
-        ElevAngMotorD = new SparkMax(Constants.ElevAng_D, MotorType.kBrushless);
-        pid = new PIDController(0.0185, 0, 0);
+    public Angle_Sub(){
+        Angle_SPKE = new SparkMax(Constants.Ang_ME, MotorType.kBrushless);
+        Angle_SPKD = new SparkMax(Constants.Ang_MD, MotorType.kBrushless);
+        pid = new PIDController(0.023, 0, 0);
         pid.enableContinuousInput(0, 360);
         ramp = new SlewRateLimiter(4);
         encoder = new DutyCycleEncoder(0, 1.0, 0.729);//0.31/0.68 & 0.78
@@ -49,8 +49,8 @@ public static DutyCycleEncoder encoder;
         
         double calculoPID = pid.calculate(encoder.get() * 360.0, setpoint);
         double calculoRamp = ramp.calculate(calculoPID);
-        double position = MathUtil.clamp(calculoRamp, -0.75, 0.75);//75
-        ElevAngMotorE.set(position);
+        double position = MathUtil.clamp(calculoRamp, -1, 1);
+        Angle_SPKE.set(position);
     }
     
     

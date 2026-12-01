@@ -7,17 +7,17 @@ import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Constants;
 import frc.robot.Robot;
 import frc.robot.RobotContainer;
-import frc.robot.subsystems.ManipuloSub;
+import frc.robot.subsystems.Pivo_Sub;
 
 
 
-public class ManipuloRotCMD extends Command {
+public class Rotation_CMD extends Command {
 
-  private final ManipuloSub MRsub;
+  private final Pivo_Sub MRsub;
   double setpoint;
   double erro;
 
-  public ManipuloRotCMD(ManipuloSub MRsub, double angulo) {
+  public Rotation_CMD(Pivo_Sub MRsub, double angulo) {
     setpoint = angulo;
     this.MRsub = MRsub;
 

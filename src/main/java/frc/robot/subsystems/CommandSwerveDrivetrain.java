@@ -10,10 +10,15 @@ import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
+import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.config.PIDConstants;
+import com.pathplanner.lib.config.RobotConfig;
+import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveOdometry;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
@@ -113,6 +118,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         )
     );
 
+    private final SwerveRequest.ApplyRobotSpeeds autoRequest = new SwerveRequest.ApplyRobotSpeeds();
+
     /* The SysId routine to test */
     private SysIdRoutine m_sysIdRoutineToApply = m_sysIdRoutineTranslation;
 
@@ -131,6 +138,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         SwerveModuleConstants<?, ?, ?>... modules
     ) {
         super(drivetrainConstants, modules);
+
+        configurePathPlanner();
+
         if (Utils.isSimulation()) {
             startSimThread();
         }
@@ -155,6 +165,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         SwerveModuleConstants<?, ?, ?>... modules
     ) {
         super(drivetrainConstants, odometryUpdateFrequency, modules);
+
+        configurePathPlanner();
+
         if (Utils.isSimulation()) {
             startSimThread();
         }
@@ -187,6 +200,9 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         SwerveModuleConstants<?, ?, ?>... modules
     ) {
         super(drivetrainConstants, odometryUpdateFrequency, odometryStandardDeviation, visionStandardDeviation, modules);
+
+        configurePathPlanner();
+
         if (Utils.isSimulation()) {
             startSimThread();
         }
@@ -200,6 +216,15 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      */
     public Command applyRequest(Supplier<SwerveRequest> request) {
         return run(() -> this.setControl(request.get()));
+    }
+
+
+    public Pose2d getPose(){
+        return getState().Pose;
+    }
+
+    public ChassisSpeeds getRobotRelativeSpeeds(){
+        return getState().Speeds;
     }
 
     /**
@@ -308,6 +333,44 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
            if (mt2 != null && mt2.tagCount >= 2) {
               addVisionMeasurement(mt2.pose, mt2.timestampSeconds);
        }   
+    }
+
+    public void configurePathPlanner(){
+        try{
+            
+
+            RobotConfig config = RobotConfig.fromGUISettings();
+
+            AutoBuilder.configure(
+                this::getPose,
+                this::resetPose,
+                this::getRobotRelativeSpeeds,
+                speeds -> setControl(
+                    autoRequest.withSpeeds(speeds)
+                ),
+                new PPHolonomicDriveController(
+                    new PIDConstants(5.0, 0.0, 0.0),
+                    new PIDConstants(5.0, 0.0, 0.0)),
+                    config,
+                    () -> DriverStation.getAlliance()
+                        .map(alliance ->
+                            alliance == DriverStation.Alliance.Red)
+                        .orElse(false), 
+                        
+                        this
+            );
+        } catch (Exception e) {
+            DriverStation.reportError(
+                "Falha ao configurar o PathPlanner: "
+                + e.getMessage(),
+                e.getStackTrace()
+    );
+
+    throw new IllegalStateException(
+        "Não foi possível configurar o PathPlanner.",
+        e
+    );
+}
     }
 
     /**

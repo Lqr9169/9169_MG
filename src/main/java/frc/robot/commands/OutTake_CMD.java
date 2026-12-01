@@ -5,56 +5,65 @@
 package frc.robot.commands;
 
 
-import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
+import frc.robot.subsystems.Pivo_Sub;
 import frc.robot.RobotContainer;
-import frc.robot.subsystems.ElevAngSub;
-import frc.robot.subsystems.ElevadorSub;
+import frc.robot.subsystems.Elevator_Sub;
+import frc.robot.subsystems.Intake_And_OutTake_Sub;
+
 
 /** An example command that uses an example subsystem. */
-public class ElevAngCMD extends Command {
+public class OutTake_CMD extends Command {
   @SuppressWarnings({"PMD.UnusedPrivateField", "PMD.SingularField"})
-  private final ElevAngSub elevAngSub;
-  double graus;
-  double erro;
+  private final Intake_And_OutTake_Sub MCsub;
+  double velo;
+  Timer time;
+  
 
   /**
    * Creates a new ExampleCommand.
    *
    * @param subsystem The subsystem used by this command.
    */
-  public ElevAngCMD(ElevAngSub elevAngSub, double graus) {
-    this.elevAngSub = elevAngSub;
-    this.graus = graus;
+  public OutTake_CMD(Intake_And_OutTake_Sub MCsub, double velo) {
+    this.velo = velo;
+    this.MCsub = MCsub;
+    time = new Timer();
     // Use addRequirements() here to declare subsystem dependencies.
-    addRequirements(elevAngSub);
+    addRequirements(MCsub);
   }
 
   // Called when the command is initially scheduled.
   @Override
   public void initialize() {
-    elevAngSub.getSetpoint(graus);
+    time.stop();
+    time.reset();
+    MCsub.coleta(velo);
+    time.start();
   }
 
   // Called every time the scheduler runs while the command is scheduled.
   @Override
   public void execute() {
-    erro = graus - elevAngSub.encoder.get() * 360.0;
     
-    
+   
   }
+    
+  
 
   // Called once the command ends or is interrupted.
   @Override
   public void end(boolean interrupted) {
-    
+    MCsub.Manipulator_SPK.stopMotor();
+    time.stop();
     
   }
 
   // Returns true when the command should end.
   @Override
   public boolean isFinished() {
-    return Math.abs(erro) < 2.0;
+    return time.get() > 0.2;
   }
 }
