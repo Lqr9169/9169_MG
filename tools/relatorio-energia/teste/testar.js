@@ -133,6 +133,10 @@ teste("tendência: piora 4 sessões seguidas", async () => {
   const a = await avaliar([10, 10, 10, 11, 12, 13, 14]);
   certo(a.length === 1 && a[0].tipo === "tendencia" && a[0].sessao === 6 && a[0].de === "S3" && a[0].ate === "S6", JSON.stringify(a));
 });
+teste("tendência minúscula (abaixo de metade do mínimo) não avisa", async () => {
+  const a = await avaliar([1, 1, 1, 1.001, 1.002, 1.003, 1.004], "maior", 0.15);
+  certo(a.length === 0, JSON.stringify(a));
+});
 teste("minimoAbs null nunca avisa", async () => {
   const a = await avaliar([1, 1, 1, 1, 50], "maior", null);
   certo(a.length === 0, JSON.stringify(a));
@@ -195,6 +199,55 @@ teste("8 sessões lidas em menos de 8 s", async () => {
   certo(ms < 8000, `levou ${ms} ms`);
   certo(page.erros.length === 0, page.erros.join(" | "));
   await page.close();
+});
+
+// =====================================================================
+// Task 5 — tela de comparação
+// =====================================================================
+let CMP = null;
+async function paginaComparacao() {
+  if (CMP) return CMP;
+  const page = await abrirPagina();
+  await page.setInputFiles("#arquivo", arquivosSessoes());
+  await page.waitForSelector("#comparacao:not(.hidden)", { timeout: 30000 });
+  return (CMP = page);
+}
+teste("comparação: título com sessões e ignoradas", async () => {
+  const page = await paginaComparacao();
+  const t = await page.textContent("#comparacao");
+  certo(t.includes("8 sessões") && t.includes("ignoradas: 2"), t.slice(0, 200));
+});
+teste("comparação: aviso do intake esquentando nas últimas partidas", async () => {
+  const page = await paginaComparacao();
+  const avisos = await page.$$eval("#cmpAvisos .alerta", els => els.map(e => e.innerText));
+  certo(avisos.some(a => /Q[678]/.test(a) && a.includes("Intake") && a.includes("aqueceu")), avisos.join("\n"));
+});
+teste("comparação: tendência do Elevador E", async () => {
+  const page = await paginaComparacao();
+  const avisos = await page.$$eval("#cmpAvisos .alerta", els => els.map(e => e.innerText));
+  certo(avisos.some(a => a.includes("Elevador E") && a.includes("seguidas")), avisos.join("\n"));
+});
+teste("comparação: um aviso por indicador (sessões repetidas viram 'também em')", async () => {
+  const page = await paginaComparacao();
+  const avisos = await page.$$eval("#cmpAvisos .alerta", els => els.map(e => e.innerText));
+  const aq = avisos.filter(a => a.includes("aqueceu"));
+  certo(aq.length === 1 && /também em/.test(aq[0]) && !avisos.some(a => (a.match(/↗/g) || []).length > 1), avisos.join("\n"));
+});
+teste("comparação: aba Intake com gráficos", async () => {
+  const page = await paginaComparacao();
+  await page.click("#cmpAbas button:has-text('Intake')");
+  const n = await page.$$eval("#cmpGraficos .mini", els => els.length);
+  certo(n >= 3, "gráficos na aba Intake: " + n);
+});
+teste("comparação: abrir sessão e voltar", async () => {
+  const page = await paginaComparacao();
+  await page.click("#cmpTabela tr:has-text('Q8') button");
+  await page.waitForSelector("#relatorio:not(.hidden)", { timeout: 15000 });
+  certo(await page.isVisible("#btnVoltar"), "#btnVoltar não aparece");
+  certo(!(await page.isVisible("#comparacao")), "comparação continua visível");
+  await page.click("#btnVoltar");
+  certo(await page.isVisible("#comparacao") && !(await page.isVisible("#relatorio")), "voltar não funcionou");
+  certo(page.erros.length === 0, page.erros.join(" | "));
 });
 
 // =====================================================================

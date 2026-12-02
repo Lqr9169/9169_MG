@@ -15,7 +15,7 @@ sem configuracao (limite 80 A, modo coast).
 Com --sessoes N, gera N partidas (FRC_20261202_HHMMSS_qK.wpilog, 20 min entre elas)
 com variacao natural e uma piora proposital: nas 3 ultimas o intake esquenta mais e
 segura a peca o dobro do tempo; nas 4 ultimas a corrente para segurar do Elevador E
-sobe 1,5 A por partida. Tambem gera curta.wpilog (10 s habilitado) e lixo.wpilog
+sobe 0,2 A por partida (piora lenta, para o aviso de tendencia). Tambem gera curta.wpilog (10 s habilitado) e lixo.wpilog
 (arquivo invalido), que a comparacao deve ignorar.
 So usa a biblioteca padrao do Python.
 """
@@ -86,7 +86,8 @@ def main(path, sessao=None, total=1, fases=None, inicio=None):
     """sessao: indice 1..total (None = exemplo unico). inicio: datetime UTC da sessao."""
     random.seed(9169 if sessao is None else 9169 + sessao)
     piora_intake = sessao is not None and sessao > total - 3
-    piora_elev = 0.0 if sessao is None else max(0, sessao - (total - 4)) * 1.5
+    # piora lenta (0,2 A por partida, abaixo do minimo de 1 A): testa o aviso de TENDENCIA
+    piora_elev = 0.0 if sessao is None else max(0, sessao - (total - 4)) * 0.2
     w = WpilogWriter(path)
     motores = [
         dict(id=13, nome="Elevador E", mecanismo="Elevador", tipo="SparkMax", limite=40, tipoLimite="motor", limiteLido=40, idleLido="kBrake", par="elevador"),

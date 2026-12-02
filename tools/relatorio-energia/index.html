@@ -92,6 +92,16 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .erro { color: var(--crit); }
 .hidden { display: none !important; }
+.abas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.abas button.ativa { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.mini { border: 1px solid var(--line); border-radius: 8px; padding: 10px 10px 6px; min-width: 0; }
+.mini h3 { font-size: 14px; margin: 0 0 4px; font-weight: 600; }
+.mini .fig { position: relative; height: 150px; }
+.mini svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mini svg text { font: 11px system-ui, sans-serif; fill: var(--muted); }
+.mini .leg { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.mini .leg i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 @media (max-width: 600px) {
   .bars { grid-template-columns: 1fr auto; }
   .bars .track { grid-column: 1 / -1; }
@@ -113,6 +123,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
       <p class="sub" id="subtitulo">Equipe 9169 · arraste o arquivo <code>.wpilog</code> do robô</p>
     </div>
     <div class="noprint">
+      <button id="btnVoltar" class="hidden">← voltar à comparação</button>
       <button id="btnTema" title="Alternar tema claro/escuro">Tema</button>
       <button id="btnImprimir" class="hidden">Imprimir / Salvar PDF</button>
     </div>
@@ -127,7 +138,22 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
   <p id="status" class="ajuda"></p>
 
   <section id="comparacao" class="hidden">
-    <section class="card"><h2 id="cmpTitulo">Comparar partidas</h2><p class="ajuda" id="cmpIgnoradas"></p></section>
+    <section class="card">
+      <h2 id="cmpTitulo">Comparar partidas</h2>
+      <p class="ajuda" id="cmpIgnoradas"></p>
+      <h2 style="margin-top:14px">O que mudou</h2>
+      <div id="cmpAvisos"></div>
+      <p class="ajuda">Cada partida é comparada com as anteriores: só aparece o que ficou bem acima do normal (ou piorou 4 partidas seguidas). É preciso ter pelo menos 3 partidas antes.</p>
+    </section>
+    <section class="card">
+      <div class="abas noprint" id="cmpAbas"></div>
+      <div class="minis" id="cmpGraficos"></div>
+      <p class="ajuda">Faixa sombreada = normal destas sessões. Pontos em destaque = avisos. Passe o mouse num ponto para ver o valor.</p>
+    </section>
+    <section class="card">
+      <h2>Sessões</h2>
+      <div class="tabwrap"><table id="cmpTabela"></table></div>
+    </section>
   </section>
 
   <div id="relatorio" class="hidden">
@@ -553,8 +579,10 @@ function mediana(arr) {
 
 function calcularIndicadores(R) {
   const L = LIMITES, N = R.N, valores = {}, catalogo = [];
-  const def = (chave, nome, un, subsistema, pior, minimoAbs, valor) => {
-    catalogo.push({ chave, nome, un, subsistema, pior, minimoAbs });
+  // frase: [sujeito, verbo] para os avisos, ex.: ["Intake (CAN 19)", "aqueceu"] → "Intake (CAN 19) aqueceu 41 °C"
+  const def = (chave, nome, un, subsistema, pior, minimoAbs, valor, frase) => {
+    const [sujeito, verbo] = frase || [nome, "="];
+    catalogo.push({ chave, nome, un, subsistema, pior, minimoAbs, sujeito, verbo, grupo: nome.split(": ").slice(1).join(": ") || nome });
     valores[chave] = valor === null || valor === undefined || !isFinite(valor) ? null : valor;
   };
   // mediana das amostras habilitadas em que cond(i) vale, se houver amostras suficientes
@@ -566,17 +594,18 @@ function calcularIndicadores(R) {
   const abs = Math.abs;
 
   for (const m of R.motores) {
-    const sub = m.mecanismo, rot = `${m.nome} (CAN ${m.id})`;
+    const sub = m.mecanismo, rot = `${m.id === INTAKE_ID ? "Intake" : m.nome} (CAN ${m.id})`;
     if (m.tipo === "SparkMax") {
       def(`${m.id}:segurar`, `${rot}: corrente para segurar`, "A", sub, "maior", 1,
-        med(i => abs(m.velocidade[i]) < L.paradoRPM && abs(m.saida[i]) > L.saidaMin, i => abs(m.corrente[i]), L.amostraMin));
+        med(i => abs(m.velocidade[i]) < L.paradoRPM && abs(m.saida[i]) > L.saidaMin, i => abs(m.corrente[i]), L.amostraMin),
+        [rot, "precisou, para segurar posição, de"]);
     }
     def(`${m.id}:movimento`, `${rot}: corrente em movimento`, "A", sub, "maior", 1,
-      med(i => abs(m.velocidade[i]) > L.movendoRPM, i => abs(m.corrente[i]), L.amostraMin));
+      med(i => abs(m.velocidade[i]) > L.movendoRPM, i => abs(m.corrente[i]), L.amostraMin), [rot, "puxou em movimento"]);
     let t0 = null, tmax = -Infinity;
     for (let i = 0; i < N; i++) if (R.hab[i] && isFinite(m.temperatura[i])) { if (t0 === null) t0 = m.temperatura[i]; tmax = Math.max(tmax, m.temperatura[i]); }
-    def(`${m.id}:aquecimento`, `${rot}: aquecimento`, "°C", sub, "maior", 5, t0 === null ? null : tmax - t0);
-    def(`${m.id}:tempMax`, `${rot}: temperatura máxima`, "°C", sub, "maior", 5, t0 === null ? null : tmax);
+    def(`${m.id}:aquecimento`, `${rot}: aquecimento`, "°C", sub, "maior", 5, t0 === null ? null : tmax - t0, [rot, "aqueceu"]);
+    def(`${m.id}:tempMax`, `${rot}: temperatura máxima`, "°C", sub, "maior", 5, t0 === null ? null : tmax, [rot, "chegou a"]);
   }
 
   // pares (elevador, ângulo): maior ÷ menor
@@ -587,7 +616,8 @@ function calcularIndicadores(R) {
     const [x, y] = ms;
     def(`par:${par}:desequilibrio`, `${x.mecanismo}: desequilíbrio entre os motores`, "×", x.mecanismo, "maior", 0.15,
       med(i => abs(x.corrente[i]) > L.parMinA && abs(y.corrente[i]) > L.parMinA,
-        i => Math.max(abs(x.corrente[i]), abs(y.corrente[i])) / Math.min(abs(x.corrente[i]), abs(y.corrente[i])), L.amostraMin));
+        i => Math.max(abs(x.corrente[i]), abs(y.corrente[i])) / Math.min(abs(x.corrente[i]), abs(y.corrente[i])), L.amostraMin),
+      [x.mecanismo + ": um motor", "puxou, em relação ao outro,"]);
   }
 
   // tração: cada módulo em relação à média dos módulos
@@ -596,7 +626,8 @@ function calcularIndicadores(R) {
     const media = i => tracao.reduce((s, m) => s + abs(m.corrente[i]), 0) / tracao.length;
     for (const m of tracao) {
       def(`${m.id}:modulo`, `${m.nome}: corrente em relação aos outros módulos`, "×", m.mecanismo, "maior", 0.15,
-        med(i => media(i) > L.swerveAndandoA, i => abs(m.corrente[i]) / media(i), L.amostraSwerve));
+        med(i => media(i) > L.swerveAndandoA, i => abs(m.corrente[i]) / media(i), L.amostraSwerve),
+        [`${m.nome} (CAN ${m.id})`, "puxou, em relação à média dos módulos,"]);
     }
   }
 
@@ -608,9 +639,10 @@ function calcularIndicadores(R) {
     for (let i = 0; i < N; i++) {
       if (seg(i)) { if (fora * DT >= L.coletaIntervalo) coletas++; n++; fora = 0; } else fora++;
     }
-    def(`${INTAKE_ID}:tempoSegurando`, "Intake: tempo segurando peça", "s", it.mecanismo, "maior", 5, n * DT);
+    def(`${INTAKE_ID}:tempoSegurando`, "Intake: tempo segurando peça", "s", it.mecanismo, "maior", 5, n * DT,
+      ["Intake", "segurou peça parado por"]);
     def(`${INTAKE_ID}:correnteSegurando`, "Intake: corrente segurando peça", "A", it.mecanismo, "maior", 1,
-      med(seg, i => abs(it.corrente[i]), L.amostraSegurandoPeca));
+      med(seg, i => abs(it.corrente[i]), L.amostraSegurandoPeca), ["Intake", "puxou, segurando peça,"]);
     def(`${INTAKE_ID}:coletas`, "Intake: coletas", "", it.mecanismo, "maior", null, coletas);
   }
 
@@ -625,8 +657,9 @@ function calcularIndicadores(R) {
   const den = n * sxx - sx * sx;
   const resist = n * DT >= L.amostraResistencia && iMax - iMin > L.resistenciaFaixaA && den > 0
     ? -((n * sxy - sx * sy) / den) * 1000 : null;
-  def("bateria:tensaoMin", "Bateria: tensão mínima", "V", "Bateria", "menor", 0.3, n ? vMin : null);
-  def("bateria:resistencia", "Bateria: resistência aparente (bateria + cabos)", "mΩ", "Bateria", "maior", 3, resist);
+  def("bateria:tensaoMin", "Bateria: tensão mínima", "V", "Bateria", "menor", 0.3, n ? vMin : null, ["Bateria", "caiu até"]);
+  def("bateria:resistencia", "Bateria: resistência aparente (bateria + cabos)", "mΩ", "Bateria", "maior", 3, resist,
+    ["Resistência aparente da bateria e cabos", "chegou a"]);
 
   // eventos (só no gráfico, nunca avaliados)
   for (const [tipo, nome] of Object.entries(TIPOS_EVENTO)) {
@@ -679,7 +712,8 @@ function avaliarSessoes(sessoes, catalogo) {
       const ini = k - TENDENCIA_SEGUIDAS + 1;
       const antes = vals.slice(0, ini).filter(x => x !== null && x !== undefined);
       const fa = faixaNormal(antes);
-      if (fa && sinal * (v - fa.mediana) > 0) {
+      // precisa ter piorado pelo menos metade do mínimo absoluto (senão é ruído arredondado)
+      if (fa && sinal * (v - fa.mediana) >= c.minimoAbs / 2) {
         tendencias.push({ tipo: "tendencia", chave: c.chave, sessao: k, valor: v, normal: fa.mediana,
           de: sessoes[ini].nome, ate: sessoes[k].nome, forca: sinal * (v - fa.mediana) / Math.max(fa.espalhamento, c.minimoAbs) });
       }
@@ -986,7 +1020,11 @@ async function lerSessao(arquivo, ordem) {
 
 let SESSOES = null;
 async function abrirVarios(arquivos) {
-  if (arquivos.length === 1) return abrir(arquivos[0]);
+  if (arquivos.length === 1) {
+    SESSOES = null;
+    document.getElementById("btnVoltar").classList.add("hidden");
+    return abrir(arquivos[0]);
+  }
   status.classList.remove("erro");
   const sessoes = [];
   for (let k = 0; k < arquivos.length; k++) {
@@ -1001,15 +1039,155 @@ async function abrirVarios(arquivos) {
   montarComparacao(sessoes);
 }
 
+const ORDEM_ABAS = ["Manipulador", "Elevador", "Ângulo", "Pivô", "Tração swerve", "Direção swerve", "Bateria", "Robô"];
+const rotuloAba = sub => sub === "Manipulador" ? "Intake" : sub;
+const casasUn = { "A": 1, "°C": 0, "×": 2, "V": 2, "mΩ": 0, "s": 0, "": 0 };
+const valorFmt = (v, un) => fmt(v, casasUn[un] ?? 1) + (un === "×" ? "×" : un ? " " + un : "");
+let abaCmp = null;
+
+function textoAviso(a, c) {
+  const de = a.de === a.ate ? a.de : `${a.de}–${a.ate}`;
+  if (a.tipo === "tendencia") {
+    return `${de}  ${c.sujeito}: ${c.grupo} piorando ${TENDENCIA_SEGUIDAS} partidas seguidas (${valorFmt(a.normal, c.un)} → ${valorFmt(a.valor, c.un)})`;
+  }
+  return `${c.sujeito} ${c.verbo} ${valorFmt(a.valor, c.un)} — normal ${valorFmt(a.normal, c.un)} (${de})`;
+}
+
 function montarComparacao(sessoes) {
   const validas = sessoes.filter(s => !s.ignorada), ign = sessoes.filter(s => s.ignorada);
   document.getElementById("relatorio").classList.add("hidden");
+  document.getElementById("btnVoltar").classList.add("hidden");
   document.getElementById("comparacao").classList.remove("hidden");
   document.getElementById("drop").classList.add("compacto");
   document.querySelector("#drop strong").textContent = "Abrir outros arquivos";
-  document.getElementById("cmpTitulo").textContent = `Comparar partidas: ${validas.length} sessões`;
+  const datas = validas.map(s => s.data).filter(Boolean);
+  const dt = d => d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+  document.getElementById("cmpTitulo").textContent = `Comparar partidas: ${validas.length} sessões` +
+    (datas.length ? ` (${dt(datas[0])} → ${dt(datas[datas.length - 1])})` : "");
   document.getElementById("cmpIgnoradas").textContent = ign.length
     ? `ignoradas: ${ign.length} — ` + ign.map(s => `${s.arquivo.name} (${s.ignorada})`).join(", ") : "";
+
+  // catálogo = união dos catálogos das sessões (os motores podem mudar entre logs)
+  const catalogo = [], vistos = new Set();
+  for (const s of validas) for (const c of s.catalogo) if (!vistos.has(c.chave)) { vistos.add(c.chave); catalogo.push(c); }
+  const porChave = new Map(catalogo.map(c => [c.chave, c]));
+  const avisos = avaliarSessoes(validas, catalogo);
+
+  const el = document.getElementById("cmpAvisos");
+  if (validas.length < NORMAL_MIN_ANTES + 1) {
+    el.innerHTML = `<p class="ajuda">São precisas pelo menos ${NORMAL_MIN_ANTES + 1} sessões válidas para comparar.</p>`;
+  } else if (!avisos.length) {
+    el.innerHTML = `<p class="vazio">Nenhuma mudança fora do normal nestas sessões.</p>`;
+  } else {
+    // um aviso por indicador: a sessão mais recente; as outras viram "também em …"
+    const unicos = [], vistosAv = new Map();
+    for (const a of avisos) {
+      const id = a.tipo + "|" + a.chave;
+      if (vistosAv.has(id)) vistosAv.get(id).tambem.push(validas[a.sessao].nome);
+      else { const u = { ...a, tambem: [] }; vistosAv.set(id, u); unicos.push(u); }
+    }
+    el.innerHTML = unicos.map(a => {
+      const c = porChave.get(a.chave), sess = validas[a.sessao];
+      const extra = a.tambem.length ? ` · também em ${a.tambem.reverse().join(", ")}` : "";
+      return `<div class="alerta aviso"><span class="ic">${a.tipo === "tendencia" ? "↗" : "⚠"}</span>` +
+        `<div><span class="t">${esc(sess.nome)}</span>${esc(textoAviso(a, c) + extra)}</div>` +
+        `<button data-sessao="${a.sessao}">ver ${esc(sess.nome)}</button></div>`;
+    }).join("");
+  }
+
+  // abas por subsistema (só as que têm algum valor)
+  const temValor = c => validas.some(s => s.valores[c.chave] !== null && s.valores[c.chave] !== undefined);
+  const subs = ORDEM_ABAS.filter(sub => catalogo.some(c => c.subsistema === sub && temValor(c)));
+  for (const c of catalogo) if (!subs.includes(c.subsistema) && temValor(c)) subs.push(c.subsistema);
+  if (!subs.includes(abaCmp)) abaCmp = subs.includes("Manipulador") ? "Manipulador" : subs[0];
+  const abas = document.getElementById("cmpAbas");
+  abas.innerHTML = subs.map(sub => `<button data-aba="${esc(sub)}" class="${sub === abaCmp ? "ativa" : ""}">${esc(rotuloAba(sub))}</button>`).join("");
+  abas.querySelectorAll("button").forEach(b => b.onclick = () => {
+    abaCmp = b.dataset.aba;
+    abas.querySelectorAll("button").forEach(x => x.classList.toggle("ativa", x === b));
+    desenharMinis(validas, catalogo.filter(c => c.subsistema === abaCmp && temValor(c)), avisos);
+  });
+  desenharMinis(validas, catalogo.filter(c => c.subsistema === abaCmp && temValor(c)), avisos);
+
+  // tabela
+  const linhas = validas.map((s, k) =>
+    `<tr><td>${esc(s.nome)}</td><td>${s.data ? esc(dt(s.data)) : "—"}</td><td class="n">${mmss(s.resumo.tempoHab)}</td>` +
+    `<td class="n">${fmt(s.resumo.energiaTotal, 1)}</td><td class="n">${fmt(s.resumo.vMin, 1)}</td><td class="n">${s.resumo.nEventos}</td>` +
+    `<td><button data-sessao="${k}">abrir</button></td></tr>`).join("");
+  document.getElementById("cmpTabela").innerHTML =
+    `<thead><tr><th>Sessão</th><th>Data</th><th class="n">Habilitado</th><th class="n">Energia (Wh)</th><th class="n">Tensão mín (V)</th><th class="n">Eventos</th><th></th></tr></thead><tbody>${linhas}</tbody>`;
+
+  document.querySelectorAll("#comparacao button[data-sessao]").forEach(b => b.onclick = async () => {
+    await abrir(validas[+b.dataset.sessao].arquivo);
+    document.getElementById("btnVoltar").classList.remove("hidden");
+    window.scrollTo(0, 0);
+  });
+}
+
+// Um gráfico pequeno por indicador (grupo): uma linha por motor, eixo X = sessões.
+function desenharMinis(sessoes, catalogo, avisos) {
+  const grupos = new Map();
+  for (const c of catalogo) { if (!grupos.has(c.grupo)) grupos.set(c.grupo, []); grupos.get(c.grupo).push(c); }
+  const box = document.getElementById("cmpGraficos");
+  box.innerHTML = [...grupos.keys()].map((g, k) => `<div class="mini"><h3>${esc(g[0].toUpperCase() + g.slice(1))}</h3><div class="fig" data-g="${k}"></div><div class="leg"></div></div>`).join("");
+  const nomes = [...grupos.keys()];
+  box.querySelectorAll(".fig").forEach(fig => {
+    const cs = grupos.get(nomes[+fig.dataset.g]);
+    const leg = fig.nextElementSibling;
+    leg.innerHTML = cs.length > 1 ? cs.map((c, i) => `<span><i style="background:${cssVar(CORES[i % CORES.length])}"></i>${esc(c.sujeito.replace(/ \(CAN \d+\)/, ""))}</span>`).join("") : "";
+    const draw = () => desenharMini(fig, sessoes, cs, avisos);
+    new ResizeObserver(draw).observe(fig);
+  });
+}
+
+function desenharMini(fig, sessoes, cs, avisos) {
+  const W = fig.clientWidth, H = fig.clientHeight;
+  if (!W || !H) return;
+  const m = { l: 40, r: 8, t: 8, b: 20 }, n = sessoes.length;
+  const todos = [];
+  for (const c of cs) for (const s of sessoes) { const v = s.valores[c.chave]; if (v !== null && v !== undefined) todos.push(v); }
+  // faixa normal: mediana ± 3 espalhamentos de todos os valores (todas as séries do grupo)
+  const f = todos.length >= NORMAL_MIN_ANTES ? faixaNormal(todos) : null;
+  let mn = Math.min(...todos), mx = Math.max(...todos);
+  if (f) { mn = Math.min(mn, f.mediana - NORMAL_K * f.espalhamento); mx = Math.max(mx, f.mediana + NORMAL_K * f.espalhamento); }
+  if (cs[0].un === "×") mn = Math.min(mn, 1);
+  // escala mínima = 2× o mínimo absoluto do indicador: ruído pequeno não parece pico
+  const span = 2 * (cs[0].minimoAbs || 1);
+  if (mx - mn < span) { const c = (mx + mn) / 2; mx = c + span / 2; mn = c - span / 2; }
+  if (mx - mn < 1e-9) { mx += 1; mn -= 1; }
+  const pad = (mx - mn) * 0.08; mn -= pad; mx += pad;
+  const x = i => m.l + (n === 1 ? (W - m.l - m.r) / 2 : i * (W - m.l - m.r) / (n - 1));
+  const y = v => m.t + (mx - v) / (mx - mn) * (H - m.t - m.b);
+  const un = cs[0].un;
+  let svg = "";
+  if (f) {
+    const y1 = y(Math.min(mx, f.mediana + NORMAL_K * f.espalhamento)), y2 = y(Math.max(mn, f.mediana - NORMAL_K * f.espalhamento));
+    svg += `<rect x="${m.l}" y="${y1}" width="${W - m.l - m.r}" height="${Math.max(1, y2 - y1)}" fill="${cssVar("--grid")}" />`;
+  }
+  const passo = passoBonito((mx - mn) / 3);
+  for (let v = Math.ceil(mn / passo) * passo; v <= mx; v += passo) {
+    svg += `<text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${esc(numEixo(v))}</text>`;
+  }
+  const cada = Math.max(1, Math.ceil(n / Math.max(1, Math.floor((W - m.l - m.r) / 44))));
+  sessoes.forEach((s, i) => { if (i % cada === 0 || i === n - 1) svg += `<text x="${x(i)}" y="${H - 4}" text-anchor="middle">${esc(s.nome)}</text>`; });
+  cs.forEach((c, k) => {
+    const cor = cssVar(CORES[k % CORES.length]);
+    let d = "", aberto = false;
+    sessoes.forEach((s, i) => {
+      const v = s.valores[c.chave];
+      if (v === null || v === undefined) { aberto = false; return; }
+      d += (aberto ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1) + " "; aberto = true;
+    });
+    svg += `<path d="${d}" fill="none" stroke="${cor}" stroke-width="2" stroke-linejoin="round" />`;
+    sessoes.forEach((s, i) => {
+      const v = s.valores[c.chave];
+      if (v === null || v === undefined) return;
+      const av = avisos.find(a => a.chave === c.chave && a.sessao === i);
+      const r = av ? 5 : 3, corP = av ? cssVar("--warn") : cor;
+      svg += `<circle cx="${x(i)}" cy="${y(v)}" r="${r}" fill="${corP}" stroke="${cssVar("--card")}" stroke-width="1.5"><title>${esc(s.nome)} · ${esc(c.sujeito)}: ${esc(valorFmt(v, un))}${av ? " (aviso)" : ""}</title></circle>`;
+    });
+  });
+  fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${svg}</svg>`;
 }
 
 // =====================================================================
@@ -1040,6 +1218,13 @@ drop.addEventListener("drop", e => { e.stopPropagation(); e.dataTransfer.files.l
 document.body.addEventListener("dragover", e => e.preventDefault());
 document.body.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files.length) abrirVarios([...e.dataTransfer.files]); });
 document.getElementById("btnImprimir").onclick = () => { setVista(R.tempo[0], R.tempo[R.N - 1]); setTimeout(() => window.print(), 50); };
+document.getElementById("btnVoltar").onclick = () => {
+  document.getElementById("relatorio").classList.add("hidden");
+  document.getElementById("btnVoltar").classList.add("hidden");
+  document.getElementById("comparacao").classList.remove("hidden");
+  document.querySelector("#drop strong").textContent = "Abrir outros arquivos";
+  window.scrollTo(0, 0);
+};
 document.getElementById("btnTema").onclick = () => {
   const html = document.documentElement;
   const escuroAgora = html.dataset.theme ? html.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
