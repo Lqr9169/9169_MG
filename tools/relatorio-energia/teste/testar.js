@@ -97,6 +97,48 @@ teste("tração: módulo destoando perto de 1", async () => {
 });
 
 // =====================================================================
+// Task 3 — avaliarSessoes
+// =====================================================================
+async function avaliar(valores, pior = "maior", minimoAbs = 5) {
+  const page = await abrirPagina();
+  const r = await page.evaluate(([valores, pior, minimoAbs]) => {
+    const sessoes = valores.map((v, i) => ({ nome: "S" + i, valores: { x: v } }));
+    return avaliarSessoes(sessoes, [{ chave: "x", nome: "X", un: "", subsistema: "T", pior, minimoAbs }]);
+  }, [valores, pior, minimoAbs]);
+  await page.close();
+  return r;
+}
+teste("fora do normal: salto grande depois de 4 sessões", async () => {
+  const a = await avaliar([20, 22, 21, 23, 41]);
+  certo(a.length === 1 && a[0].tipo === "fora" && a[0].sessao === 4, JSON.stringify(a));
+  certo(Math.abs(a[0].normal - 21.5) < 1e-9 && a[0].de === "S0" && a[0].ate === "S3", JSON.stringify(a[0]));
+});
+teste("menos de 3 sessões anteriores: sem aviso", async () => {
+  const a = await avaliar([20, 22, 21]);
+  certo(a.length === 0, JSON.stringify(a));
+});
+teste("sessões iguais (MAD = 0) e diferença pequena: sem aviso", async () => {
+  const a = await avaliar([30, 30, 30, 30, 31]);
+  certo(a.length === 0, JSON.stringify(a));
+});
+teste("null não entra no normal", async () => {
+  const a = await avaliar([20, null, 22, 21, 23, 41]);
+  certo(a.length === 1 && a[0].sessao === 5 && Math.abs(a[0].normal - 21.5) < 1e-9, JSON.stringify(a));
+});
+teste("pior = menor (tensão mínima caindo)", async () => {
+  const a = await avaliar([11, 11.1, 10.9, 11, 9.5], "menor", 0.3);
+  certo(a.length === 1 && a[0].tipo === "fora" && a[0].sessao === 4, JSON.stringify(a));
+});
+teste("tendência: piora 4 sessões seguidas", async () => {
+  const a = await avaliar([10, 10, 10, 11, 12, 13, 14]);
+  certo(a.length === 1 && a[0].tipo === "tendencia" && a[0].sessao === 6 && a[0].de === "S3" && a[0].ate === "S6", JSON.stringify(a));
+});
+teste("minimoAbs null nunca avisa", async () => {
+  const a = await avaliar([1, 1, 1, 1, 50], "maior", null);
+  certo(a.length === 0, JSON.stringify(a));
+});
+
+// =====================================================================
 async function main() {
   execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), EXEMPLO]);
   execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), "--sessoes", "8", "--pasta", SESSOES]);

@@ -628,6 +628,61 @@ function calcularIndicadores(R) {
 }
 
 // =====================================================================
+// O que é "fora do normal" (comparação de partidas)
+// =====================================================================
+const NORMAL_K = 3;            // quantos espalhamentos acima da mediana
+const NORMAL_MIN_ANTES = 3;    // sessões anteriores necessárias
+const TENDENCIA_SEGUIDAS = 4;  // pioras seguidas para avisar tendência
+
+function faixaNormal(vals) {
+  if (vals.length < NORMAL_MIN_ANTES) return null;
+  const med = mediana(vals);
+  return { mediana: med, espalhamento: mediana(vals.map(v => Math.abs(v - med))) * 1.4826 };
+}
+
+function avaliarSessoes(sessoes, catalogo) {
+  const avisos = [];
+  for (const c of catalogo) {
+    if (c.minimoAbs === null || c.minimoAbs === undefined) continue;
+    const sinal = c.pior === "menor" ? -1 : 1;          // "piora" = sinal × diferença > 0
+    const vals = sessoes.map(s => s.valores[c.chave]);
+    const tendencias = [];
+    for (let k = 0; k < sessoes.length; k++) {
+      const v = vals[k];
+      if (v === null || v === undefined) continue;
+      const ant = [], idx = [];
+      for (let j = 0; j < k; j++) if (vals[j] !== null && vals[j] !== undefined) { ant.push(vals[j]); idx.push(j); }
+      const f = faixaNormal(ant);
+      if (!f) continue;
+      const piora = sinal * (v - f.mediana);
+      if (piora > NORMAL_K * f.espalhamento && piora > c.minimoAbs) {
+        avisos.push({ tipo: "fora", chave: c.chave, sessao: k, valor: v, normal: f.mediana,
+          de: sessoes[idx[0]].nome, ate: sessoes[idx[idx.length - 1]].nome,
+          forca: piora / Math.max(f.espalhamento, c.minimoAbs) });
+        continue;
+      }
+      // tendência: TENDENCIA_SEGUIDAS pioras seguidas terminando em k (sem sessões vazias no meio)
+      let ok = k >= TENDENCIA_SEGUIDAS;
+      for (let j = k - TENDENCIA_SEGUIDAS + 1; ok && j <= k; j++) {
+        const a = vals[j - 1], b = vals[j];
+        ok = a !== null && a !== undefined && b !== null && b !== undefined && sinal * (b - a) > 0;
+      }
+      if (!ok) continue;
+      const ini = k - TENDENCIA_SEGUIDAS + 1;
+      const antes = vals.slice(0, ini).filter(x => x !== null && x !== undefined);
+      const fa = faixaNormal(antes);
+      if (fa && sinal * (v - fa.mediana) > 0) {
+        tendencias.push({ tipo: "tendencia", chave: c.chave, sessao: k, valor: v, normal: fa.mediana,
+          de: sessoes[ini].nome, ate: sessoes[k].nome, forca: sinal * (v - fa.mediana) / Math.max(fa.espalhamento, c.minimoAbs) });
+      }
+    }
+    // numa sequência longa, só a última sessão avisa
+    for (const t of tendencias) if (!tendencias.some(u => u.sessao === t.sessao + 1)) avisos.push(t);
+  }
+  return avisos.sort((a, b) => b.sessao - a.sessao || (a.tipo === b.tipo ? 0 : a.tipo === "fora" ? -1 : 1) || b.forca - a.forca);
+}
+
+// =====================================================================
 // Formatação
 // =====================================================================
 function fmt(v, casas) { return isFinite(v) ? v.toFixed(casas).replace(".", ",") : "—"; }
