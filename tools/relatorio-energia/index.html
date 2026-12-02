@@ -120,10 +120,15 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 
   <label id="drop">
     <strong>Arraste o arquivo .wpilog aqui</strong>
+    <span class="muted">vários arquivos de uma vez = comparar partidas ·</span>
     <span class="muted">ou clique para escolher · o arquivo não sai do seu computador</span>
-    <input type="file" id="arquivo" accept=".wpilog" hidden>
+    <input type="file" id="arquivo" accept=".wpilog" multiple hidden>
   </label>
   <p id="status" class="ajuda"></p>
+
+  <section id="comparacao" class="hidden">
+    <section class="card"><h2 id="cmpTitulo">Comparar partidas</h2><p class="ajuda" id="cmpIgnoradas"></p></section>
+  </section>
 
   <div id="relatorio" class="hidden">
     <section class="card">
@@ -234,7 +239,7 @@ function lerWpilog(buf) {
   let p = 12 + dv.getUint32(8, true);
   const entradas = new Map();   // id -> {nome, tipo}
   const dados = new Map();      // nome -> {tipo, t: [], v: []}
-  let tMin = Infinity, tMax = -Infinity;
+  let tMin = Infinity, tMax = -Infinity, systemTime = null;
   const int = (pos, n) => { let v = 0, m = 1; for (let i = 0; i < n; i++) { v += u8[pos + i] * m; m *= 256; } return v; };
   while (p < u8.length) {
     const h = u8[p++];
@@ -260,6 +265,9 @@ function lerWpilog(buf) {
       if (e) {
         if (ts < tMin) tMin = ts;
         if (ts > tMax) tMax = ts;
+        if (systemTime === null && e.nome === "systemTime" && e.tipo === "int64" && tam === 8) {
+          systemTime = Number(dv.getBigInt64(p, true)) / 1e6;   // µs → s desde 1970
+        }
         const d = dados.get(e.nome);
         if (d) {
           let v;
@@ -278,7 +286,7 @@ function lerWpilog(buf) {
     }
     p += tam;
   }
-  return { dados, tMin, tMax };
+  return { dados, tMin, tMax, systemTime };
 }
 
 // =====================================================================
@@ -943,6 +951,68 @@ function montar(r) {
 }
 
 // =====================================================================
+// Várias sessões
+// =====================================================================
+const TEMPO_HAB_MIN = 20;   // s — sessões mais curtas ficam fora da comparação
+
+function nomeSessao(nomeArquivo, systemTime) {
+  let data = systemTime ? new Date(systemTime * 1000) : null;
+  const md = /FRC_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/.exec(nomeArquivo);
+  if (!data && md) data = new Date(Date.UTC(+md[1], md[2] - 1, +md[3], +md[4], +md[5], +md[6]));
+  const mp = /_([qpe])(\d+)(?=[_.])/i.exec(nomeArquivo);
+  let nome;
+  if (mp) nome = ({ q: "Q", p: "Treino ", e: "Elim. " })[mp[1].toLowerCase()] + mp[2];
+  else if (data) nome = data.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+  else nome = nomeArquivo.replace(/\.wpilog$/i, "");
+  return { nome, data };
+}
+
+async function lerSessao(arquivo, ordem) {
+  const base = { arquivo, ordem, ...nomeSessao(arquivo.name, null), ignorada: null, valores: {}, resumo: null, catalogo: [] };
+  let log;
+  try { log = lerWpilog(await arquivo.arrayBuffer()); }
+  catch (e) { return { ...base, ignorada: "arquivo inválido" }; }
+  Object.assign(base, nomeSessao(arquivo.name, log.systemTime));
+  const mapa = log.dados.get("Energia/Mapa");
+  if (!mapa || !mapa.v.length) return { ...base, ignorada: "sem dados do EnergyLogger" };
+  let R;
+  try { R = analisar(log, arquivo.name); }
+  catch (e) { return { ...base, ignorada: "arquivo inválido" }; }
+  if (R.tempoHab < TEMPO_HAB_MIN) return { ...base, ignorada: "menos de 20 s habilitado" };
+  const { valores, catalogo } = calcularIndicadores(R);
+  return { ...base, valores, catalogo,
+    resumo: { tempoHab: R.tempoHab, energiaTotal: R.energiaTotal, vMin: R.vMin, nEventos: R.alertas.length } };
+}
+
+let SESSOES = null;
+async function abrirVarios(arquivos) {
+  if (arquivos.length === 1) return abrir(arquivos[0]);
+  status.classList.remove("erro");
+  const sessoes = [];
+  for (let k = 0; k < arquivos.length; k++) {
+    status.textContent = `Lendo ${k + 1} de ${arquivos.length}…`;
+    await new Promise(r => setTimeout(r, 0));   // deixa a página atualizar o texto
+    sessoes.push(await lerSessao(arquivos[k], k));
+  }
+  status.textContent = "";
+  // datadas primeiro, em ordem de data; sem data, na ordem em que vieram
+  sessoes.sort((a, b) => (a.data ? 0 : 1) - (b.data ? 0 : 1) || (a.data && b.data ? a.data - b.data : a.ordem - b.ordem));
+  SESSOES = sessoes;
+  montarComparacao(sessoes);
+}
+
+function montarComparacao(sessoes) {
+  const validas = sessoes.filter(s => !s.ignorada), ign = sessoes.filter(s => s.ignorada);
+  document.getElementById("relatorio").classList.add("hidden");
+  document.getElementById("comparacao").classList.remove("hidden");
+  document.getElementById("drop").classList.add("compacto");
+  document.querySelector("#drop strong").textContent = "Abrir outros arquivos";
+  document.getElementById("cmpTitulo").textContent = `Comparar partidas: ${validas.length} sessões`;
+  document.getElementById("cmpIgnoradas").textContent = ign.length
+    ? `ignoradas: ${ign.length} — ` + ign.map(s => `${s.arquivo.name} (${s.ignorada})`).join(", ") : "";
+}
+
+// =====================================================================
 // Entrada do arquivo
 // =====================================================================
 const status = document.getElementById("status");
@@ -953,6 +1023,7 @@ async function abrir(arquivo) {
     const buf = await arquivo.arrayBuffer();
     await new Promise(r => setTimeout(r, 10));
     const r = analisar(lerWpilog(buf), arquivo.name);
+    document.getElementById("comparacao").classList.add("hidden");
     status.textContent = "";
     montar(r);
   } catch (e) {
@@ -962,12 +1033,12 @@ async function abrir(arquivo) {
   }
 }
 const drop = document.getElementById("drop"), inp = document.getElementById("arquivo");
-inp.onchange = () => inp.files[0] && abrir(inp.files[0]);
+inp.onchange = () => inp.files.length && abrirVarios([...inp.files]);
 ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", e => e.dataTransfer.files[0] && abrir(e.dataTransfer.files[0]));
+drop.addEventListener("drop", e => { e.stopPropagation(); e.dataTransfer.files.length && abrirVarios([...e.dataTransfer.files]); });
 document.body.addEventListener("dragover", e => e.preventDefault());
-document.body.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) abrir(e.dataTransfer.files[0]); });
+document.body.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files.length) abrirVarios([...e.dataTransfer.files]); });
 document.getElementById("btnImprimir").onclick = () => { setVista(R.tempo[0], R.tempo[R.N - 1]); setTimeout(() => window.print(), 50); };
 document.getElementById("btnTema").onclick = () => {
   const html = document.documentElement;

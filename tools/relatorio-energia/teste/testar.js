@@ -139,6 +139,65 @@ teste("minimoAbs null nunca avisa", async () => {
 });
 
 // =====================================================================
+// Task 4 — várias sessões
+// =====================================================================
+// Monta um File dentro da página a partir de um arquivo do disco e roda `expr` (com `arq` disponível).
+async function comArquivo(page, arquivo, expr) {
+  const b64 = fs.readFileSync(arquivo).toString("base64");
+  return page.evaluate(async ([b64, nome, expr]) => {
+    const bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const arq = new File([u8], nome);
+    return await eval(expr);
+  }, [b64, path.basename(arquivo), expr]);
+}
+teste("nome da sessão: partida do FMS e arquivo sem padrão", async () => {
+  const page = await abrirPagina();
+  const r = await page.evaluate(() => [nomeSessao("FRC_20261202_141500_q12.wpilog", null),
+    nomeSessao("FRC_20261202_141500_p3.wpilog", null), nomeSessao("treino.wpilog", null)]);
+  await page.close();
+  certo(r[0].nome === "Q12" && r[1].nome === "Treino 3", JSON.stringify(r));
+  certo(r[2].nome === "treino" && r[2].data === null, JSON.stringify(r[2]));
+});
+teste("systemTime lido do log (q8 depois de q1)", async () => {
+  const page = await abrirPagina();
+  const arqs = arquivosSessoes().filter(f => /_q[18]\.wpilog$/.test(f));
+  const t1 = await lerNaPagina(page, arqs[0], "lerWpilog(buf).systemTime");
+  const t8 = await lerNaPagina(page, arqs[1], "lerWpilog(buf).systemTime");
+  await page.close();
+  certo(t1 > 1.7e9 && t8 - t1 === 7 * 20 * 60, `systemTime q1=${t1} q8=${t8}`);
+});
+teste("sessão curta e arquivo inválido são ignorados com motivo", async () => {
+  const page = await abrirPagina();
+  const curta = await comArquivo(page, path.join(SESSOES, "curta.wpilog"), "lerSessao(arq, 0).then(s => s.ignorada)");
+  const lixo = await comArquivo(page, path.join(SESSOES, "lixo.wpilog"), "lerSessao(arq, 1).then(s => s.ignorada)");
+  const boa = await comArquivo(page, arquivosSessoes()[0], "lerSessao(arq, 2).then(s => [s.ignorada, s.nome, s.resumo.tempoHab, s.valores['19:coletas']])");
+  await page.close();
+  certo(curta === "menos de 20 s habilitado", "curta: " + curta);
+  certo(lixo === "arquivo inválido", "lixo: " + lixo);
+  certo(boa[0] === null && boa[1] === "Q1" && boa[2] > 100 && boa[3] > 0, "boa: " + JSON.stringify(boa));
+});
+teste("um arquivo só abre o relatório individual (sem comparação)", async () => {
+  const page = await abrirPagina();
+  certo(await page.$("#comparacao") !== null, "#comparacao não existe na página");
+  await page.setInputFiles("#arquivo", EXEMPLO);
+  await page.waitForSelector("#relatorio:not(.hidden)", { timeout: 15000 });
+  certo(!(await page.isVisible("#comparacao")), "#comparacao visível com 1 arquivo");
+  certo(page.erros.length === 0, page.erros.join(" | "));
+  await page.close();
+});
+teste("8 sessões lidas em menos de 8 s", async () => {
+  const page = await abrirPagina();
+  const ini = Date.now();
+  await page.setInputFiles("#arquivo", arquivosSessoes());
+  await page.waitForSelector("#comparacao:not(.hidden)", { timeout: 30000 });
+  const ms = Date.now() - ini;
+  certo(ms < 8000, `levou ${ms} ms`);
+  certo(page.erros.length === 0, page.erros.join(" | "));
+  await page.close();
+});
+
+// =====================================================================
 async function main() {
   execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), EXEMPLO]);
   execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), "--sessoes", "8", "--pasta", SESSOES]);
