@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório de Energia</title>
+<!--
+  Relatório de Energia do Robô — Equipe 9169
+  Abra este arquivo no navegador e arraste o .wpilog gravado pelo EnergyLogger.
+  Não precisa de internet nem de instalar nada. Tudo roda neste arquivo.
+
+  Para ajustar os alertas, mude a tabela LIMITES logo no início do <script>.
+-->
+<style>
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --text: #1b1f24; --muted: #5b6470; --line: #e3e6ea;
+  --accent: #2563eb; --warn: #b45309; --warn-bg: #fef3c7; --crit: #b91c1c; --crit-bg: #fee2e2;
+  --ok: #15803d; --band-auto: rgba(37,99,235,.10); --band-tele: rgba(21,128,61,.08); --band-test: rgba(147,51,234,.08);
+  --grid: #eceef1; --bar: #2563eb;
+  --s1:#2563eb; --s2:#ea580c; --s3:#16a34a; --s4:#9333ea; --s5:#0891b2; --s6:#db2777; --s7:#ca8a04; --s8:#4b5563;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1216; --card: #171b21; --text: #e6e8eb; --muted: #9aa3ad; --line: #2a3038;
+    --accent: #60a5fa; --warn: #fbbf24; --warn-bg: #3a2a0a; --crit: #f87171; --crit-bg: #3b1212;
+    --ok: #4ade80; --band-auto: rgba(96,165,250,.13); --band-tele: rgba(74,222,128,.08); --band-test: rgba(192,132,252,.10);
+    --grid: #232830; --bar: #60a5fa;
+    --s1:#60a5fa; --s2:#fb923c; --s3:#4ade80; --s4:#c084fc; --s5:#22d3ee; --s6:#f472b6; --s7:#facc15; --s8:#9ca3af;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1216; --card: #171b21; --text: #e6e8eb; --muted: #9aa3ad; --line: #2a3038;
+  --accent: #60a5fa; --warn: #fbbf24; --warn-bg: #3a2a0a; --crit: #f87171; --crit-bg: #3b1212;
+  --ok: #4ade80; --band-auto: rgba(96,165,250,.13); --band-tele: rgba(74,222,128,.08); --band-test: rgba(192,132,252,.10);
+  --grid: #232830; --bar: #60a5fa;
+  --s1:#60a5fa; --s2:#fb923c; --s3:#4ade80; --s4:#c084fc; --s5:#22d3ee; --s6:#f472b6; --s7:#facc15; --s8:#9ca3af;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+.sub { color: var(--muted); margin: 0 0 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+#drop { display: block; border: 2px dashed var(--line); border-radius: 12px; padding: 36px 16px; text-align: center; cursor: pointer;
+  background: var(--card); transition: border-color .15s, background .15s; }
+#drop.over { border-color: var(--accent); }
+#drop strong { display: block; font-size: 17px; margin-bottom: 6px; }
+#drop .muted { color: var(--muted); font-size: 14px; }
+#drop.compacto { padding: 10px 16px; margin-bottom: 16px; }
+#drop.compacto strong { display: inline; font-size: 14px; margin-right: 8px; }
+.topbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+button, select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.kpi .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kpi .l { color: var(--muted); font-size: 13px; }
+.bars { display: grid; grid-template-columns: minmax(110px, 160px) 1fr auto; gap: 8px 12px; align-items: center; }
+.bars .track { background: var(--grid); border-radius: 4px; height: 16px; overflow: hidden; }
+.bars .fill { background: var(--bar); height: 100%; border-radius: 4px; }
+.bars .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--muted); }
+.bars .num b { color: var(--text); }
+.alerta { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start;
+  padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--line); }
+.alerta.aviso { background: var(--warn-bg); border-color: transparent; }
+.alerta.critico { background: var(--crit-bg); border-color: transparent; }
+.alerta .ic { font-weight: 700; }
+.alerta.aviso .ic { color: var(--warn); }
+.alerta.critico .ic { color: var(--crit); }
+.alerta .t { font-variant-numeric: tabular-nums; font-weight: 600; margin-right: 6px; }
+.alerta .ctx { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.alerta button { padding: 3px 10px; font-size: 13px; }
+.vazio { color: var(--ok); }
+.chart { position: relative; width: 100%; height: 300px; user-select: none; touch-action: pan-y; }
+.chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tip { position: absolute; pointer-events: none; background: var(--card); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  display: none; z-index: 2; font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13px; }
+.legend span { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.legend span.off { opacity: .35; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.legend i.tracej { background-image: linear-gradient(90deg, currentColor 50%, transparent 50%) !important; background-size: 6px 3px; }
+.ajuda { color: var(--muted); font-size: 13px; margin-top: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.tabwrap { overflow-x: auto; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.erro { color: var(--crit); }
+.hidden { display: none !important; }
+@media (max-width: 600px) {
+  .bars { grid-template-columns: 1fr auto; }
+  .bars .track { grid-column: 1 / -1; }
+  .chart { height: 240px; }
+}
+@media print {
+  body { background: #fff; }
+  #drop, .noprint, .alerta button { display: none !important; }
+  .card { break-inside: avoid; border-color: #ccc; }
+  main { max-width: none; padding: 0; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Relatório de Energia</h1>
+      <p class="sub" id="subtitulo">Equipe 9169 · arraste o arquivo <code>.wpilog</code> do robô</p>
+    </div>
+    <div class="noprint">
+      <button id="btnTema" title="Alternar tema claro/escuro">Tema</button>
+      <button id="btnImprimir" class="hidden">Imprimir / Salvar PDF</button>
+    </div>
+  </div>
+
+  <label id="drop">
+    <strong>Arraste o arquivo .wpilog aqui</strong>
+    <span class="muted">ou clique para escolher · o arquivo não sai do seu computador</span>
+    <input type="file" id="arquivo" accept=".wpilog" hidden>
+  </label>
+  <p id="status" class="ajuda"></p>
+
+  <div id="relatorio" class="hidden">
+    <section class="card">
+      <h2 id="tituloSessao">Sessão</h2>
+      <div class="kpis" id="kpis"></div>
+    </section>
+
+    <section class="card" id="cardFixos">
+      <h2>Avisos de configuração</h2>
+      <div id="fixos"></div>
+    </section>
+
+    <section class="card">
+      <h2>Quem gastou mais energia</h2>
+      <div class="bars" id="barras"></div>
+      <p class="ajuda">“Outros” = roboRIO, rádio, Limelight, perdas na fiação: a diferença entre o que o PDH mediu e a soma dos motores.</p>
+    </section>
+
+    <section class="card">
+      <h2>Alertas</h2>
+      <div id="alertas"></div>
+    </section>
+
+    <section class="card" id="cardGeral">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Tensão da bateria e corrente total</h2>
+        <button class="noprint" data-reset>Ver tudo</button>
+      </div>
+      <div class="chart" id="graficoGeral"></div>
+      <div class="legend" id="legendaGeral"></div>
+      <p class="ajuda noprint">Arraste no gráfico para dar zoom · duplo clique volta para a sessão inteira · faixas: <span style="color:var(--accent)">autônomo</span>, <span style="color:var(--ok)">teleop</span>, sem faixa = desabilitado.</p>
+    </section>
+
+    <section class="card" id="cardMecanismo">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Por mecanismo</h2>
+        <div class="row noprint" style="margin:0">
+          <select id="selMecanismo"></select>
+          <select id="selGrandeza">
+            <option value="corrente">Corrente (A)</option>
+            <option value="temperatura">Temperatura (°C)</option>
+            <option value="saida">Saída aplicada (%)</option>
+            <option value="velocidade">Velocidade (RPM)</option>
+          </select>
+          <button data-reset>Ver tudo</button>
+        </div>
+      </div>
+      <div class="chart" id="graficoMec"></div>
+      <div class="legend" id="legendaMec"></div>
+    </section>
+
+    <section class="card">
+      <h2>Motores</h2>
+      <div class="tabwrap"><table id="tabela"></table></div>
+      <p class="ajuda">Corrente média só com o robô habilitado. SparkMax: corrente do motor. TalonFX: corrente de alimentação.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+
+// =====================================================================
+// LIMITES DOS ALERTAS — ajuste aqui
+// =====================================================================
+const LIMITES = {
+  tensaoAviso: 7.5,          // V — tensão abaixo disso gera aviso
+  travadoCorrente: 20,       // A — corrente mínima para "travado / segurando força"
+  travadoTempo: 2,           // s
+  travadoSaida: 0.05,        // |saída aplicada| mínima (o motor está tentando)
+  travadoVelocidade: 50,     // RPM — abaixo disso é "parado"
+  parRazao: 2,               // um motor do par com mais que o dobro da corrente do outro
+  parCorrenteMin: 10,        // A — só compara quando o maior passa disso
+  parTempo: 1,               // s
+  limiteFracao: 0.95,        // 95% do limite de corrente configurado
+  limiteTempo: 1,            // s
+  tempAviso: 70,             // °C
+  tempCritico: 90,           // °C
+  picoTotal: 250,            // A — corrente total no PDH
+  idleEsperado: "kBrake",
+};
+const DT = 0.05;             // s — resolução da análise (20 amostras por segundo)
+const ESPACO_MAX = 0.3;      // s — falhas menores que isso não quebram um alerta em dois
+
+// =====================================================================
+// Leitura do arquivo .wpilog (formato WPILOG v1.0 do WPILib)
+// =====================================================================
+function lerWpilog(buf) {
+  const dv = new DataView(buf);
+  const u8 = new Uint8Array(buf);
+  const txt = new TextDecoder("utf-8");
+  if (txt.decode(u8.subarray(0, 6)) !== "WPILOG") throw new Error("Este arquivo não é um .wpilog.");
+  const versao = dv.getUint16(6, true);
+  if (versao >> 8 !== 1) throw new Error("Versão de .wpilog não suportada: " + versao.toString(16));
+  let p = 12 + dv.getUint32(8, true);
+  const entradas = new Map();   // id -> {nome, tipo}
+  const dados = new Map();      // nome -> {tipo, t: [], v: []}
+  let tMin = Infinity, tMax = -Infinity;
+  const int = (pos, n) => { let v = 0, m = 1; for (let i = 0; i < n; i++) { v += u8[pos + i] * m; m *= 256; } return v; };
+  while (p < u8.length) {
+    const h = u8[p++];
+    const il = (h & 3) + 1, pl = ((h >> 2) & 3) + 1, tl = ((h >> 4) & 7) + 1;
+    if (p + il + pl + tl > u8.length) break;
+    const id = int(p, il); p += il;
+    const tam = int(p, pl); p += pl;
+    const ts = int(p, tl) / 1e6; p += tl;
+    if (p + tam > u8.length) break;   // arquivo cortado (robô desligado no meio): usa o que tem
+    if (id === 0) {
+      if (u8[p] === 0) {
+        const eid = dv.getUint32(p + 1, true);
+        let q = p + 5;
+        const nl = dv.getUint32(q, true); q += 4;
+        const nome = txt.decode(u8.subarray(q, q + nl)); q += nl;
+        const tlen = dv.getUint32(q, true); q += 4;
+        const tipo = txt.decode(u8.subarray(q, q + tlen));
+        entradas.set(eid, { nome, tipo });
+        if (nome.startsWith("Energia/") && !dados.has(nome)) dados.set(nome, { tipo, t: [], v: [] });
+      }
+    } else {
+      const e = entradas.get(id);
+      if (e) {
+        if (ts < tMin) tMin = ts;
+        if (ts > tMax) tMax = ts;
+        const d = dados.get(e.nome);
+        if (d) {
+          let v;
+          switch (e.tipo) {
+            case "double": v = dv.getFloat64(p, true); break;
+            case "float": v = dv.getFloat32(p, true); break;
+            case "int64": v = Number(dv.getBigInt64(p, true)); break;
+            case "boolean": v = u8[p] !== 0; break;
+            case "string": case "json": v = txt.decode(u8.subarray(p, p + tam)); break;
+            case "double[]": { v = []; for (let i = 0; i < tam; i += 8) v.push(dv.getFloat64(p + i, true)); break; }
+            default: v = null;
+          }
+          if (v !== null) { d.t.push(ts); d.v.push(v); }
+        }
+      }
+    }
+    p += tam;
+  }
+  return { dados, tMin, tMax };
+}
+
+// =====================================================================
+// Análise
+// =====================================================================
+function analisar(log, nomeArquivo) {
+  const { dados } = log;
+  const mapaRaw = dados.get("Energia/Mapa");
+  if (!mapaRaw || !mapaRaw.v.length) {
+    throw new Error("O arquivo não tem a entrada Energia/Mapa. Ele foi gravado com o EnergyLogger no robô?");
+  }
+  const mapa = JSON.parse(mapaRaw.v[mapaRaw.v.length - 1]);
+  const inicio = mapaRaw.t[0];
+  const fim = log.tMax;
+  const N = Math.max(2, Math.floor((fim - inicio) / DT) + 1);
+  const tempo = new Float64Array(N);
+  for (let i = 0; i < N; i++) tempo[i] = inicio + i * DT;
+
+  // valor mantido até a próxima mudança (o robô só grava quando o valor muda)
+  function serie(nome, padrao = 0) {
+    const out = new Float32Array(N).fill(padrao);
+    const d = dados.get(nome);
+    if (!d || !d.t.length) return out;
+    let j = 0, atual = padrao;
+    for (let i = 0; i < N; i++) {
+      while (j < d.t.length && d.t[j] <= tempo[i]) { atual = d.v[j] === true ? 1 : d.v[j] === false ? 0 : d.v[j]; j++; }
+      out[i] = atual;
+    }
+    return out;
+  }
+  function serieTexto(nome) {
+    const d = dados.get(nome);
+    return d ? { t: d.t, v: d.v } : { t: [], v: [] };
+  }
+  const textoEm = (s, t) => {
+    let lo = 0, hi = s.t.length - 1, r = "";
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (s.t[m] <= t) { r = s.v[m]; lo = m + 1; } else hi = m - 1; }
+    return r;
+  };
+
+  const modoS = serieTexto("Energia/Modo");
+  const comandosS = serieTexto("Energia/Comandos");
+  const modo = new Array(N);
+  const hab = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { modo[i] = textoEm(modoS, tempo[i]) || "Desabilitado"; hab[i] = modo[i] !== "Desabilitado" ? 1 : 0; }
+  const iHab = hab.indexOf(1);
+  const zero = iHab >= 0 ? tempo[iHab] : inicio;   // os horários contam a partir do primeiro enable
+
+  const tensao = serie("Energia/Bateria/Tensao", NaN);
+  const totalPdh = serie("Energia/PDH/CorrenteTotal");
+  const brownout = serie("Energia/Brownout");
+
+  const motores = mapa.motores.map(m => {
+    const b = `Energia/Motor/${m.id}/`;
+    const mot = {
+      ...m,
+      corrente: serie(b + "Corrente"),
+      tensao: serie(b + "Tensao"),
+      saida: serie(b + "Saida"),
+      temperatura: serie(b + "Temperatura", NaN),
+      velocidade: serie(b + "Velocidade"),
+      estator: m.tipo === "TalonFX" ? serie(b + "CorrenteEstator") : null,
+    };
+    // potência de entrada (W) e corrente equivalente puxada da bateria (A)
+    mot.potencia = new Float32Array(N);
+    mot.correnteBateria = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      if (m.tipo === "TalonFX") {
+        mot.correnteBateria[i] = Math.max(0, mot.corrente[i]);
+        mot.potencia[i] = Math.max(0, mot.tensao[i] * mot.corrente[i]);
+      } else {
+        const a = Math.abs(mot.saida[i]);
+        mot.correnteBateria[i] = a * mot.corrente[i];
+        mot.potencia[i] = a * mot.tensao[i] * mot.corrente[i];
+      }
+    }
+    return mot;
+  });
+
+  // ---- corrente total: PDH, ou soma dos motores se o PDH não respondeu
+  let somaMotoresMax = 0, pdhMax = 0;
+  const somaMotores = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    let s = 0; for (const m of motores) s += m.correnteBateria[i];
+    somaMotores[i] = s;
+    if (s > somaMotoresMax) somaMotoresMax = s;
+    if (totalPdh[i] > pdhMax) pdhMax = totalPdh[i];
+  }
+  const pdhOk = !(pdhMax < 1 && somaMotoresMax > 5);
+  const total = pdhOk ? totalPdh : somaMotores;
+
+  // ---- energia
+  const wh = arr => { let s = 0; for (let i = 0; i < N; i++) s += arr[i]; return s * DT / 3600; };
+  const potTotal = new Float32Array(N);
+  for (let i = 0; i < N; i++) potTotal[i] = (isFinite(tensao[i]) ? tensao[i] : 12) * total[i];
+  const energiaTotal = wh(potTotal);
+  for (const m of motores) m.energia = wh(m.potencia);
+  const porMec = new Map();
+  for (const m of motores) porMec.set(m.mecanismo, (porMec.get(m.mecanismo) || 0) + m.energia);
+  const somaMot = [...porMec.values()].reduce((a, b) => a + b, 0);
+  if (pdhOk) porMec.set("Outros", Math.max(0, energiaTotal - somaMot));
+
+  // ---- resumo
+  let vIni = NaN, vFim = NaN, vMin = Infinity, iVMin = 0, picoI = 0, iPico = 0, somaIhab = 0, nHab = 0, ah = 0;
+  for (let i = 0; i < N; i++) {
+    if (isFinite(tensao[i])) { if (!isFinite(vIni)) vIni = tensao[i]; vFim = tensao[i]; }
+    if (hab[i] && isFinite(tensao[i]) && tensao[i] < vMin) { vMin = tensao[i]; iVMin = i; }
+    if (total[i] > picoI) { picoI = total[i]; iPico = i; }
+    if (hab[i]) { somaIhab += total[i]; nHab++; }
+    ah += total[i] * DT / 3600;
+  }
+  for (const m of motores) {
+    let s = 0, n = 0, pk = 0, tmax = -Infinity;
+    for (let i = 0; i < N; i++) {
+      if (hab[i]) { s += Math.abs(m.corrente[i]); n++; }
+      if (Math.abs(m.corrente[i]) > pk) pk = Math.abs(m.corrente[i]);
+      if (m.temperatura[i] > tmax) tmax = m.temperatura[i];
+    }
+    m.media = n ? s / n : 0; m.pico = pk; m.tempMax = tmax;
+    m.nAlertas = 0;
+  }
+
+  // ---- alertas
+  const alertas = [];
+  function episodios(cond, minDur, espaco = ESPACO_MAX) {
+    const res = []; const gapMax = Math.round(espaco / DT);
+    let ini = -1, ult = -1;
+    for (let i = 0; i <= N; i++) {
+      const c = i < N && cond(i);
+      if (c) { if (ini < 0) ini = i; ult = i; }
+      else if (ini >= 0 && i - ult > gapMax) {
+        if ((ult - ini + 1) * DT >= minDur) res.push([ini, ult]);
+        ini = -1;
+      }
+    }
+    if (ini >= 0 && (ult - ini + 1) * DT >= minDur) res.push([ini, ult]);
+    return res;
+  }
+  function contexto(i) {
+    const mec = new Map();
+    for (const m of motores) mec.set(m.mecanismo, (mec.get(m.mecanismo) || 0) + m.correnteBateria[i]);
+    const top = [...mec.entries()].filter(e => e[1] >= 5).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([k, v]) => `${k} ${v.toFixed(0)} A`).join(" · ");
+    const cmd = textoEm(comandosS, tempo[i]);
+    return [modo[i], top ? "maior consumo: " + top : "", cmd ? "comandos: " + cmd : ""].filter(Boolean).join(" — ");
+  }
+  const add = (nivel, ini, fimI, texto, motor) => {
+    alertas.push({ nivel, ini, fim: fimI, t: tempo[ini], texto, ctx: contexto(ini) });
+    if (motor) motor.nAlertas++;
+  };
+  const dur = (a, b) => ((b - a + 1) * DT).toFixed(1).replace(".", ",") + " s";
+
+  for (const [a, b] of episodios(i => hab[i] && tensao[i] < LIMITES.tensaoAviso, 0)) {
+    let mn = Infinity, im = a; for (let i = a; i <= b; i++) if (tensao[i] < mn) { mn = tensao[i]; im = i; }
+    const br = brownout.subarray(a, b + 1).some(x => x > 0);
+    alertas.push({ nivel: br ? "critico" : "aviso", ini: a, fim: b, t: tempo[im],
+      texto: `Tensão caiu para ${fmt(mn, 1)} V${br ? " — BROWNOUT (o roboRIO cortou os motores)" : ""} (${total[im].toFixed(0)} A no total)`,
+      ctx: contexto(im) });
+  }
+  for (const [a, b] of episodios(i => brownout[i] > 0 && !(tensao[i] < LIMITES.tensaoAviso), 0)) {
+    add("critico", a, b, "Brownout: o roboRIO cortou a saída dos motores");
+  }
+  for (const [a, b] of episodios(i => total[i] > LIMITES.picoTotal, 0, 3)) {
+    let pk = 0; for (let i = a; i <= b; i++) pk = Math.max(pk, total[i]);
+    add("aviso", a, b, `Pico de corrente total: ${pk.toFixed(0)} A`);
+  }
+  const brutos = [];   // travado / limite, antes de agrupar
+  for (const m of motores) {
+    for (const [a, b] of episodios(i => hab[i] && Math.abs(m.corrente[i]) > LIMITES.travadoCorrente &&
+        Math.abs(m.saida[i]) > LIMITES.travadoSaida && Math.abs(m.velocidade[i]) < LIMITES.travadoVelocidade, LIMITES.travadoTempo)) {
+      let pk = 0; for (let i = a; i <= b; i++) pk = Math.max(pk, Math.abs(m.corrente[i]));
+      brutos.push({ tipo: "travado", m, a, b, pk });
+    }
+    const lim = m.limite * LIMITES.limiteFracao;
+    const medida = m.tipoLimite === "estator" && m.estator ? m.estator : m.corrente;
+    for (const [a, b] of episodios(i => hab[i] && Math.abs(medida[i]) >= lim, LIMITES.limiteTempo)) {
+      // se o mesmo motor ja esta "travado" nesse trecho, vira so um detalhe daquele alerta
+      const tr = brutos.find(x => x.tipo === "travado" && x.m === m && x.a <= b && a <= x.b);
+      if (tr) tr.noLimite = true; else brutos.push({ tipo: "limite", m, a, b });
+    }
+  }
+  // motores do mesmo mecanismo com o mesmo problema ao mesmo tempo viram um alerta so
+  brutos.sort((x, y) => x.a - y.a);
+  const grupos = [];
+  for (const x of brutos) {
+    const g = grupos.find(g => g.tipo === x.tipo && g.mec === x.m.mecanismo && x.a <= g.b + Math.round(1 / DT));
+    if (g) { g.itens.push(x); g.b = Math.max(g.b, x.b); }
+    else grupos.push({ tipo: x.tipo, mec: x.m.mecanismo, a: x.a, b: x.b, itens: [x] });
+  }
+  const nomes = its => {
+    const ns = [...new Set(its.map(x => x.m.nome))];
+    if (ns.length === 1) return ns[0];
+    const pref = ns[0].split(" ")[0];
+    return ns.every(n => n.startsWith(pref + " ")) ? pref + " " + ns.map(n => n.slice(pref.length + 1)).join(", ")
+      : ns.slice(0, -1).join(", ") + " e " + ns[ns.length - 1];
+  };
+  for (const g of grupos) {
+    const its = g.itens, m0 = its[0].m;
+    if (g.tipo === "travado") {
+      const partes = its.map(x => `${x.m.nome} ${x.pk.toFixed(0)} A`).join(", ");
+      const lim = its.some(x => x.noLimite) ? " — chegou ao limite de corrente" : "";
+      add("aviso", g.a, g.b, `${g.mec} parado e puxando corrente por ${dur(g.a, g.b)} (${partes})${lim}. Travado ou segurando força contra algo?`, null);
+    } else {
+      add("aviso", g.a, g.b, `${nomes(its)} no limite de corrente (${m0.limite} A ${rotuloLimite(m0)}) por ${dur(g.a, g.b)}`, null);
+    }
+    for (const x of its) x.m.nAlertas++;
+  }
+  for (const m of motores) {
+    for (const [nivel, lt] of [["critico", LIMITES.tempCritico], ["aviso", LIMITES.tempAviso]]) {
+      const ep = episodios(i => m.temperatura[i] > lt, 0);
+      if (ep.length) {
+        let mx = -Infinity, im = ep[0][0];
+        for (const [a, b] of ep) for (let i = a; i <= b; i++) if (m.temperatura[i] > mx) { mx = m.temperatura[i]; im = i; }
+        add(nivel, ep[0][0], ep[ep.length - 1][1], `${m.nome} chegou a ${mx.toFixed(0)} °C (passou de ${lt} °C)`, m);
+        break;
+      }
+    }
+  }
+  const pares = new Map();
+  for (const m of motores) if (m.par) { if (!pares.has(m.par)) pares.set(m.par, []); pares.get(m.par).push(m); }
+  for (const [, ms] of pares) {
+    if (ms.length !== 2) continue;
+    const [x, y] = ms;
+    for (const [a, b] of episodios(i => {
+      const ix = Math.abs(x.corrente[i]), iy = Math.abs(y.corrente[i]);
+      const mx = Math.max(ix, iy), mn = Math.min(ix, iy);
+      return hab[i] && mx > LIMITES.parCorrenteMin && mx > LIMITES.parRazao * mn;
+    }, LIMITES.parTempo)) {
+      let ix = 0, iy = 0; for (let i = a; i <= b; i++) { ix += Math.abs(x.corrente[i]); iy += Math.abs(y.corrente[i]); }
+      const n = b - a + 1;
+      add("aviso", a, b, `${x.mecanismo}: motores desequilibrados por ${dur(a, b)} — ${x.nome} ${(ix / n).toFixed(0)} A × ${y.nome} ${(iy / n).toFixed(0)} A (um puxando, outro sendo arrastado?)`, x);
+    }
+  }
+  alertas.sort((a, b) => (a.nivel === b.nivel ? a.t - b.t : a.nivel === "critico" ? -1 : 1));
+
+  // ---- avisos fixos (configuração)
+  const fixos = [];
+  if (!pdhOk) fixos.push({ nivel: "critico", texto: `O PDH não respondeu (corrente total sempre 0 A). Confira Constants.PDH_ID (= ${mapa.pdhId}) no REV Hardware Client. Enquanto isso, a energia total é a soma dos motores e a fatia “Outros” não aparece.` });
+  for (const m of motores) {
+    if (m.limiteLido != null && m.limiteLido !== m.limite) {
+      fixos.push({ nivel: "critico", texto: `${m.nome} (CAN ${m.id}): limite de corrente lido do controlador é ${m.limiteLido} A, o esperado é ${m.limite} A. O controlador não recebeu a configuração.` });
+    }
+    if (m.idleLido && m.idleLido !== LIMITES.idleEsperado) {
+      fixos.push({ nivel: "aviso", texto: `${m.nome} (CAN ${m.id}): modo ${m.idleLido === "kCoast" ? "coast (solto)" : m.idleLido} em vez de brake.` });
+    }
+  }
+
+  return { nomeArquivo, mapa, N, tempo, zero, inicio, fim, modo, hab, tensao, total, pdhOk, brownout, motores,
+    energiaTotal, porMec, vIni, vFim, vMin: isFinite(vMin) ? vMin : NaN, iVMin, picoI, iPico,
+    mediaHab: nHab ? somaIhab / nHab : 0, tempoHab: nHab * DT, ah, alertas, fixos };
+}
+
+// =====================================================================
+// Formatação
+// =====================================================================
+function fmt(v, casas) { return isFinite(v) ? v.toFixed(casas).replace(".", ",") : "—"; }
+function mmss(s) {
+  const neg = s < 0; s = Math.abs(s);
+  const m = Math.floor(s / 60), ss = Math.floor(s % 60);
+  return (neg ? "-" : "") + m + ":" + String(ss).padStart(2, "0");
+}
+function rotuloLimite(m) { return m.tipoLimite === "supply" ? "de alimentação" : m.tipoLimite === "estator" ? "de estator" : "do motor"; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const CORES = ["--s1", "--s2", "--s3", "--s4", "--s5", "--s6", "--s7", "--s8"];
+
+// =====================================================================
+// Gráfico (canvas, sem bibliotecas)
+// =====================================================================
+const vista = { a: 0, b: 1, ouvintes: [] };
+function setVista(a, b) { vista.a = a; vista.b = b; vista.ouvintes.forEach(f => f()); }
+
+class Grafico {
+  constructor(el, R) {
+    this.el = el; this.R = R; this.series = []; this.marcas = [];
+    el.innerHTML = "";
+    this.cv = document.createElement("canvas"); el.appendChild(this.cv);
+    this.tip = document.createElement("div"); this.tip.className = "tip"; el.appendChild(this.tip);
+    this.ctx = this.cv.getContext("2d");
+    this.mouse = null; this.arraste = null;
+    const pos = e => { const r = this.cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    this.cv.addEventListener("pointerdown", e => { const p = pos(e); if (p.x > this.m.l && p.x < this.w - this.m.r) { this.arraste = { x0: p.x, x1: p.x }; this.cv.setPointerCapture(e.pointerId); } });
+    this.cv.addEventListener("pointermove", e => { const p = pos(e); this.mouse = p; if (this.arraste) this.arraste.x1 = p.x; this.desenhar(); });
+    this.cv.addEventListener("pointerleave", () => { this.mouse = null; this.desenhar(); });
+    this.cv.addEventListener("pointerup", () => {
+      if (this.arraste && Math.abs(this.arraste.x1 - this.arraste.x0) > 6) {
+        const t0 = this.xt(Math.min(this.arraste.x0, this.arraste.x1)), t1 = this.xt(Math.max(this.arraste.x0, this.arraste.x1));
+        if (t1 - t0 > 0.5) setVista(t0, t1);
+      }
+      this.arraste = null; this.desenhar();
+    });
+    this.cv.addEventListener("dblclick", () => setVista(R.tempo[0], R.tempo[R.N - 1]));
+    new ResizeObserver(() => this.desenhar()).observe(el);
+    vista.ouvintes.push(() => this.desenhar());
+  }
+  definir(series, marcas = []) { this.series = series; this.marcas = marcas; this.desenhar(); }
+  xt(x) { return vista.a + (x - this.m.l) / (this.w - this.m.l - this.m.r) * (vista.b - vista.a); }
+  tx(t) { return this.m.l + (t - vista.a) / (vista.b - vista.a) * (this.w - this.m.l - this.m.r); }
+  escala(lado) {
+    const ss = this.series.filter(s => s.eixo === lado && !s.oculta);
+    if (!ss.length) return null;
+    let mn = Infinity, mx = -Infinity;
+    const R = this.R, i0 = Math.max(0, Math.floor((vista.a - R.tempo[0]) / DT)), i1 = Math.min(R.N - 1, Math.ceil((vista.b - R.tempo[0]) / DT));
+    for (const s of ss) for (let i = i0; i <= i1; i++) { const v = s.dados[i]; if (isFinite(v)) { if (v < mn) mn = v; if (v > mx) mx = v; } }
+    if (!isFinite(mn)) { mn = 0; mx = 1; }
+    if (ss[0].min !== undefined) mn = Math.min(mn, ss[0].min);
+    if (ss[0].max !== undefined) mx = Math.max(mx, ss[0].max);
+    if (mx - mn < 1e-6) { mx += 1; mn -= 1; }
+    const pad = (mx - mn) * 0.06; mx += pad; if (mn !== 0) mn -= pad;
+    const passo = passoBonito((mx - mn) / 5);
+    return { mn: Math.floor(mn / passo) * passo, mx: Math.ceil(mx / passo) * passo, passo, un: ss[0].un };
+  }
+  desenhar() {
+    const R = this.R, dpr = window.devicePixelRatio || 1;
+    const w = this.w = this.el.clientWidth, h = this.h = this.el.clientHeight;
+    if (!w || !h) return;
+    this.cv.width = w * dpr; this.cv.height = h * dpr;
+    const c = this.ctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    const ee = this.escala("esq"), ed = this.escala("dir");
+    this.m = { l: 48, r: ed ? 48 : 12, t: 10, b: 24 };
+    const m = this.m, H = h - m.t - m.b;
+    const yv = (e, v) => m.t + H - (v - e.mn) / (e.mx - e.mn) * H;
+    const muted = cssVar("--muted"), grid = cssVar("--grid");
+    c.font = "11px system-ui, sans-serif";
+
+    // faixas de modo
+    const corModo = { "Autônomo": cssVar("--band-auto"), "Teleop": cssVar("--band-tele"), "Teste": cssVar("--band-test") };
+    let ini = 0;
+    for (let i = 1; i <= R.N; i++) {
+      if (i === R.N || R.modo[i] !== R.modo[ini]) {
+        const cor = corModo[R.modo[ini]];
+        if (cor) { const x0 = Math.max(m.l, this.tx(R.tempo[ini])), x1 = Math.min(w - m.r, this.tx(R.tempo[i - 1] + DT)); if (x1 > x0) { c.fillStyle = cor; c.fillRect(x0, m.t, x1 - x0, H); } }
+        ini = i;
+      }
+    }
+    // grade e eixos
+    c.strokeStyle = grid; c.fillStyle = muted; c.lineWidth = 1;
+    const eGrade = ee || ed;
+    if (eGrade) {
+      c.textAlign = "right"; c.textBaseline = "middle";
+      for (let v = eGrade.mn; v <= eGrade.mx + 1e-9; v += eGrade.passo) {
+        const y = Math.round(yv(eGrade, v)) + .5;
+        c.beginPath(); c.moveTo(m.l, y); c.lineTo(w - m.r, y); c.stroke();
+        if (ee) c.fillText(numEixo(v), m.l - 6, y);
+      }
+      if (ee) { c.save(); c.textAlign = "left"; c.fillText(ee.un, 4, m.t + 6); c.restore(); }
+    }
+    if (ed) {
+      c.textAlign = "left"; c.textBaseline = "middle";
+      for (let v = ed.mn; v <= ed.mx + 1e-9; v += ed.passo) c.fillText(numEixo(v), w - m.r + 6, yv(ed, v));
+      c.textAlign = "right"; c.fillText(ed.un, w - 4, m.t + 6);
+    }
+    c.textAlign = "center"; c.textBaseline = "top";
+    const pt = passoBonito((vista.b - vista.a) / Math.max(2, (w - m.l - m.r) / 90));
+    for (let t = Math.ceil((vista.a - R.zero) / pt) * pt; t + R.zero <= vista.b; t += pt) {
+      const x = this.tx(t + R.zero); c.fillText(mmss(t), x, h - m.b + 6);
+    }
+    // marcas (alertas)
+    c.save(); c.beginPath(); c.rect(m.l, m.t, w - m.l - m.r, H); c.clip();
+    for (const mk of this.marcas) {
+      const x = this.tx(mk.t); if (x < m.l || x > w - m.r) continue;
+      c.strokeStyle = cssVar(mk.nivel === "critico" ? "--crit" : "--warn"); c.globalAlpha = .55; c.setLineDash([3, 3]);
+      c.beginPath(); c.moveTo(x, m.t); c.lineTo(x, m.t + H); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    }
+    // séries (mín/máx por coluna de pixel)
+    const i0 = Math.max(0, Math.floor((vista.a - R.tempo[0]) / DT) - 1), i1 = Math.min(R.N - 1, Math.ceil((vista.b - R.tempo[0]) / DT) + 1);
+    for (const s of this.series) {
+      if (s.oculta) continue;
+      const e = s.eixo === "esq" ? ee : ed; if (!e) continue;
+      c.strokeStyle = cssVar(s.cor); c.lineWidth = s.largura || 1.5; c.setLineDash(s.tracejada ? [5, 4] : []);
+      c.beginPath();
+      let colAtual = null, vmin = 0, vmax = 0, primeiro = true;
+      const flush = () => {
+        if (colAtual === null) return;
+        const y1 = yv(e, vmin), y2 = yv(e, vmax);
+        if (primeiro) { c.moveTo(colAtual, y1); primeiro = false; } else c.lineTo(colAtual, y1);
+        if (y2 !== y1) c.lineTo(colAtual, y2);
+      };
+      for (let i = i0; i <= i1; i++) {
+        const v = s.dados[i]; if (!isFinite(v)) continue;
+        const col = Math.round(this.tx(R.tempo[i]));
+        if (col !== colAtual) { flush(); colAtual = col; vmin = v; vmax = v; }
+        else { if (v < vmin) vmin = v; if (v > vmax) vmax = v; }
+      }
+      flush(); c.stroke(); c.setLineDash([]);
+    }
+    c.restore();
+    // seleção de zoom
+    if (this.arraste) {
+      c.fillStyle = cssVar("--accent"); c.globalAlpha = .12;
+      c.fillRect(Math.min(this.arraste.x0, this.arraste.x1), m.t, Math.abs(this.arraste.x1 - this.arraste.x0), H); c.globalAlpha = 1;
+    }
+    // cursor + dica
+    if (this.mouse && this.mouse.x >= m.l && this.mouse.x <= w - m.r && !this.arraste) {
+      const t = this.xt(this.mouse.x), i = Math.max(0, Math.min(R.N - 1, Math.round((t - R.tempo[0]) / DT)));
+      const x = this.tx(R.tempo[i]);
+      c.strokeStyle = muted; c.globalAlpha = .6; c.beginPath(); c.moveTo(x, m.t); c.lineTo(x, m.t + H); c.stroke(); c.globalAlpha = 1;
+      const linhas = [`<b>${mmss(R.tempo[i] - R.zero)}</b> · ${esc(R.modo[i])}`];
+      for (const s of this.series) if (!s.oculta) linhas.push(`<span style="color:${cssVar(s.cor)}">●</span> ${esc(s.nome)}: <b>${isFinite(s.dados[i]) ? fmt(s.dados[i], s.casas ?? 1) : "—"}</b> ${s.un}`);
+      this.tip.innerHTML = linhas.join("<br>"); this.tip.style.display = "block";
+      const tw = this.tip.offsetWidth;
+      this.tip.style.left = (x + 12 + tw > w ? x - tw - 12 : x + 12) + "px"; this.tip.style.top = m.t + 4 + "px";
+    } else this.tip.style.display = "none";
+  }
+}
+function passoBonito(bruto) {
+  if (!(bruto > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(bruto))), f = bruto / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+function numEixo(v) { return Math.abs(v) >= 1000 ? (v / 1000).toFixed(1).replace(".", ",") + "k" : String(+v.toFixed(2)).replace(".", ","); }
+function legenda(el, grafico) {
+  el.innerHTML = "";
+  for (const s of grafico.series) {
+    const sp = document.createElement("span");
+    sp.innerHTML = `<i class="${s.tracejada ? "tracej" : ""}" style="background:${cssVar(s.cor)};color:${cssVar(s.cor)}"></i>${esc(s.nome)}`;
+    if (s.oculta) sp.classList.add("off");
+    sp.onclick = () => { s.oculta = !s.oculta; sp.classList.toggle("off", s.oculta); grafico.desenhar(); };
+    el.appendChild(sp);
+  }
+}
+
+// =====================================================================
+// Montagem do relatório
+// =====================================================================
+let R = null, gGeral = null, gMec = null;
+function montar(r) {
+  R = r;
+  vista.ouvintes = [];
+  vista.a = R.tempo[0]; vista.b = R.tempo[R.N - 1];
+  document.getElementById("relatorio").classList.remove("hidden");
+  document.getElementById("drop").classList.add("compacto");
+  document.querySelector("#drop strong").textContent = "Abrir outro arquivo";
+  document.getElementById("btnImprimir").classList.remove("hidden");
+  document.getElementById("subtitulo").textContent = "Equipe 9169 · " + R.nomeArquivo;
+  document.getElementById("tituloSessao").textContent = "Sessão: " + R.nomeArquivo.replace(/\.wpilog$/i, "");
+
+  const kpi = (v, l) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  document.getElementById("kpis").innerHTML = [
+    kpi(mmss(R.fim - R.inicio), "duração do log"),
+    kpi(mmss(R.tempoHab), "tempo habilitado"),
+    kpi(`${fmt(R.vIni, 1)} → ${fmt(R.vFim, 1)} V`, "bateria início → fim"),
+    kpi(`${fmt(R.vMin, 1)} V`, `tensão mínima (em ${mmss(R.tempo[R.iVMin] - R.zero)})`),
+    kpi(`${fmt(R.energiaTotal, 1)} Wh`, "energia total" + (R.pdhOk ? "" : " (só motores)")),
+    kpi(`${fmt(R.ah * 1000, 0)} mAh`, "carga tirada da bateria"),
+    kpi(`${fmt(R.mediaHab, 0)} A`, "corrente média habilitado"),
+    kpi(`${fmt(R.picoI, 0)} A`, `pico (em ${mmss(R.tempo[R.iPico] - R.zero)})`),
+  ].join("");
+
+  const cf = document.getElementById("cardFixos");
+  cf.classList.toggle("hidden", !R.fixos.length);
+  document.getElementById("fixos").innerHTML = R.fixos.map(a =>
+    `<div class="alerta ${a.nivel}"><span class="ic">${a.nivel === "critico" ? "✖" : "⚠"}</span><div>${esc(a.texto)}</div><span></span></div>`).join("");
+
+  const mecs = [...R.porMec.entries()].sort((a, b) => (a[0] === "Outros") - (b[0] === "Outros") || b[1] - a[1]);
+  const soma = mecs.reduce((s, e) => s + e[1], 0) || 1;
+  const maxE = Math.max(...mecs.map(e => e[1]), 1e-9);
+  document.getElementById("barras").innerHTML = mecs.map(([k, v]) =>
+    `<div>${esc(k)}</div><div class="track"><div class="fill" style="width:${(v / maxE * 100).toFixed(1)}%"></div></div>` +
+    `<div class="num"><b>${fmt(v / soma * 100, 0)}%</b> · ${fmt(v, 1)} Wh</div>`).join("");
+
+  const al = document.getElementById("alertas");
+  if (!R.alertas.length) al.innerHTML = `<p class="vazio">Nenhum alerta nesta sessão.</p>`;
+  else al.innerHTML = R.alertas.map((a, k) =>
+    `<div class="alerta ${a.nivel}"><span class="ic">${a.nivel === "critico" ? "✖" : "⚠"}</span>` +
+    `<div><span class="t">${mmss(a.t - R.zero)}</span>${esc(a.texto)}<div class="ctx">${esc(a.ctx)}</div></div>` +
+    `<button data-alerta="${k}">ver no gráfico</button></div>`).join("");
+  al.querySelectorAll("button[data-alerta]").forEach(b => b.onclick = () => {
+    const a = R.alertas[+b.dataset.alerta];
+    const t0 = Math.max(R.tempo[0], R.tempo[a.ini] - 8), t1 = Math.min(R.tempo[R.N - 1], R.tempo[a.fim] + 8);
+    setVista(t0, t1);
+    document.getElementById("cardGeral").scrollIntoView({ behavior: "smooth" });
+  });
+
+  gGeral = new Grafico(document.getElementById("graficoGeral"), R);
+  gGeral.definir([
+    { nome: "Tensão da bateria", dados: R.tensao, eixo: "esq", un: "V", cor: "--s1", casas: 2, largura: 1.8 },
+    { nome: R.pdhOk ? "Corrente total (PDH)" : "Corrente total (soma dos motores)", dados: R.total, eixo: "dir", un: "A", cor: "--s2", casas: 0, min: 0 },
+  ], R.alertas.map(a => ({ t: a.t, nivel: a.nivel })));
+  legenda(document.getElementById("legendaGeral"), gGeral);
+
+  const selM = document.getElementById("selMecanismo");
+  const nomesMec = [...new Set(R.motores.map(m => m.mecanismo))];
+  selM.innerHTML = nomesMec.map(n => `<option>${esc(n)}</option>`).join("");
+  gMec = new Grafico(document.getElementById("graficoMec"), R);
+  const selG = document.getElementById("selGrandeza");
+  const atualizarMec = () => {
+    const g = selG.value;
+    const ms = R.motores.filter(m => m.mecanismo === selM.value);
+    const un = { corrente: "A", temperatura: "°C", saida: "%", velocidade: "RPM" }[g];
+    const series = ms.map((m, k) => ({
+      nome: `${m.nome} (${m.id})`, eixo: "esq", un, cor: CORES[k % CORES.length], casas: g === "corrente" ? 1 : 0,
+      dados: g === "saida" ? m.saida.map(v => v * 100) : m[g], min: g === "corrente" || g === "temperatura" ? 0 : undefined,
+    }));
+    if (g === "corrente") {
+      const lim = new Float32Array(R.N).fill(ms[0].limite);
+      series.push({ nome: `limite ${ms[0].limite} A`, eixo: "esq", un: "A", cor: "--s8", dados: lim, tracejada: true, largura: 1 });
+    }
+    gMec.definir(series, R.alertas.map(a => ({ t: a.t, nivel: a.nivel })));
+    legenda(document.getElementById("legendaMec"), gMec);
+  };
+  selM.onchange = selG.onchange = atualizarMec;
+  atualizarMec();
+  document.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => setVista(R.tempo[0], R.tempo[R.N - 1]));
+
+  const linhas = [...R.motores].sort((a, b) => b.energia - a.energia).map(m =>
+    `<tr><td>${esc(m.nome)}</td><td class="n">${m.id}</td><td>${esc(m.mecanismo)}</td><td class="n">${fmt(m.energia, 2)}</td>` +
+    `<td class="n">${fmt(m.media, 1)}</td><td class="n">${fmt(m.pico, 0)}</td><td class="n">${fmt(m.tempMax, 0)}</td><td class="n">${m.nAlertas || ""}</td></tr>`).join("");
+  document.getElementById("tabela").innerHTML =
+    `<thead><tr><th>Motor</th><th class="n">CAN</th><th>Mecanismo</th><th class="n">Energia (Wh)</th><th class="n">Média (A)</th><th class="n">Pico (A)</th><th class="n">Temp. máx (°C)</th><th class="n">Alertas</th></tr></thead><tbody>${linhas}</tbody>`;
+}
+
+// =====================================================================
+// Entrada do arquivo
+// =====================================================================
+const status = document.getElementById("status");
+async function abrir(arquivo) {
+  status.classList.remove("erro");
+  status.textContent = `Lendo ${arquivo.name}…`;
+  try {
+    const buf = await arquivo.arrayBuffer();
+    await new Promise(r => setTimeout(r, 10));
+    const r = analisar(lerWpilog(buf), arquivo.name);
+    status.textContent = "";
+    montar(r);
+  } catch (e) {
+    console.error(e);
+    status.classList.add("erro");
+    status.textContent = "Não consegui ler o arquivo: " + e.message;
+  }
+}
+const drop = document.getElementById("drop"), inp = document.getElementById("arquivo");
+inp.onchange = () => inp.files[0] && abrir(inp.files[0]);
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => e.dataTransfer.files[0] && abrir(e.dataTransfer.files[0]));
+document.body.addEventListener("dragover", e => e.preventDefault());
+document.body.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files[0]) abrir(e.dataTransfer.files[0]); });
+document.getElementById("btnImprimir").onclick = () => { setVista(R.tempo[0], R.tempo[R.N - 1]); setTimeout(() => window.print(), 50); };
+document.getElementById("btnTema").onclick = () => {
+  const html = document.documentElement;
+  const escuroAgora = html.dataset.theme ? html.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  html.dataset.theme = escuroAgora ? "light" : "dark";
+  try { localStorage.setItem("tema", html.dataset.theme); } catch (e) {}
+  if (gGeral) { gGeral.desenhar(); gMec.desenhar(); legenda(document.getElementById("legendaGeral"), gGeral); legenda(document.getElementById("legendaMec"), gMec); }
+};
+try { const t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</body>
+</html>

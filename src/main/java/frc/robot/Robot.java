@@ -32,6 +32,7 @@ public class Robot extends TimedRobot {
 
 
     private final RobotContainer m_robotContainer;
+    private EnergyLogger energyLogger;
     
 
     /* log and replay timestamp and joystick data */
@@ -53,7 +54,7 @@ public class Robot extends TimedRobot {
         seguidorElvAng = new SparkMaxConfig();
 
         globalConfig
-        .smartCurrentLimit(40)
+        .smartCurrentLimit(Constants.LIMITE_CORRENTE_SPARK)
         .idleMode(IdleMode.kBrake);
 
         seguidorElv
@@ -76,15 +77,26 @@ public class Robot extends TimedRobot {
         Elevator_Sub.Elevator_SPKE.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
         Elevator_Sub.Elevator_SPKD.configure(seguidorElv, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
         Pivo_Sub.Mrot1.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+        // Mrot2 (CAN 18) nao recebia configure: ficava sem limite de 40 A e sem brake garantido.
+        // Mantem a inversao que ja esta gravada no controlador para nao mudar a matematica do diferencial.
+        SparkMaxConfig configMrot2 = new SparkMaxConfig();
+        configMrot2
+        .apply(globalConfig)
+        .inverted(Pivo_Sub.Mrot2.configAccessor.getInverted());
+        Pivo_Sub.Mrot2.configure(configMrot2, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
         Angle_Sub.Angle_SPKE.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
         Angle_Sub.Angle_SPKD.configure(seguidorElvAng, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
         Intake_And_OutTake_Sub.Manipulator_SPK.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+
+        // Depois do configure, para o log registrar a configuracao que ficou de fato nos SparkMax.
+        energyLogger = new EnergyLogger(m_robotContainer.drivetrain);
     }
 
     @Override
     public void robotPeriodic() {
         m_timeAndJoystickReplay.update();
         CommandScheduler.getInstance().run();
+        energyLogger.periodic();
         
         
         SmartDashboard.putNumber("encoderElev1", Elevator_Sub.Elevator_SPKE.getEncoder().getPosition());

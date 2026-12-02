@@ -12,6 +12,11 @@ public class Constants
   public static final int Ang_ME = 15;
   public static final int Ang_MD = 16;
 
+  /** ID CAN do PDH (REV). 1 e o padrao de fabrica; confira no REV Hardware Client. */
+  public static final int PDH_ID = 1;
+  /** smartCurrentLimit aplicado a todos os SparkMax (globalConfig em Robot.robotInit). */
+  public static final int LIMITE_CORRENTE_SPARK = 40;
+
 
   public static final double Elev_Tower1 = 0;
   public static final double Elev_Tower2 = -11.5;
