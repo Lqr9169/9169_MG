@@ -51,6 +51,52 @@ teste("gerador cria sessões", async () => {
 });
 
 // =====================================================================
+// Task 2 — indicadores
+// =====================================================================
+async function indicadoresExemplo() {
+  const page = await abrirPagina();
+  const r = await lerNaPagina(page, EXEMPLO,
+    `(() => { const R = analisar(lerWpilog(buf), "exemplo.wpilog"); const x = calcularIndicadores(R);
+       return { v: x.valores, nTravado: R.alertas.filter(a => a.tipo === "travado").length,
+                chaves: x.catalogo.map(c => c.chave) }; })()`);
+  await page.close();
+  return r;
+}
+let IND = null;
+const ind = async () => (IND ||= await indicadoresExemplo());
+const entre = (v, a, b, nome) => certo(typeof v === "number" && v >= a && v <= b, `${nome} = ${v}, esperado entre ${a} e ${b}`);
+
+teste("intake: corrente, tempo segurando e coletas", async () => {
+  const { v } = await ind();
+  entre(v["19:correnteSegurando"], 30, 38, "19:correnteSegurando");
+  certo(v["19:tempoSegurando"] > 20, "19:tempoSegurando = " + v["19:tempoSegurando"]);
+  certo(v["19:coletas"] >= 5, "19:coletas = " + v["19:coletas"]);
+});
+teste("elevador: corrente para segurar e desequilíbrio", async () => {
+  const { v } = await ind();
+  entre(v["13:segurar"], 2, 4, "13:segurar");
+  certo(v["par:elevador:desequilibrio"] >= 1 && v["par:elevador:desequilibrio"] < 1.5, "desequilibrio = " + v["par:elevador:desequilibrio"]);
+});
+teste("bateria: tensão mínima e resistência", async () => {
+  const { v } = await ind();
+  certo(v["bateria:tensaoMin"] < 7, "tensaoMin = " + v["bateria:tensaoMin"]);
+  entre(v["bateria:resistencia"], 5, 40, "bateria:resistencia (mΩ)");
+});
+teste("eventos batem com os alertas", async () => {
+  const { v, nTravado } = await ind();
+  certo(nTravado >= 1 && v["eventos:travado"] === nTravado, `eventos:travado = ${v["eventos:travado"]}, alertas travado = ${nTravado}`);
+});
+teste("indicador sem dados fica null (ângulo nunca se move)", async () => {
+  const { v, chaves } = await ind();
+  certo(chaves.includes("15:movimento"), "15:movimento fora do catálogo");
+  certo(v["15:movimento"] === null, "15:movimento = " + v["15:movimento"]);
+});
+teste("tração: módulo destoando perto de 1", async () => {
+  const { v } = await ind();
+  entre(v["10:modulo"], 0.8, 1.2, "10:modulo");
+});
+
+// =====================================================================
 async function main() {
   execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), EXEMPLO]);
   execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), "--sessoes", "8", "--pasta", SESSOES]);

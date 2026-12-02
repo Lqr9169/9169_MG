@@ -204,6 +204,19 @@ const LIMITES = {
   tempCritico: 90,           // °C
   picoTotal: 250,            // A — corrente total no PDH
   idleEsperado: "kBrake",
+  // ---- comparação de partidas (indicadores de saúde)
+  paradoRPM: 50,             // |velocidade| abaixo disso = parado
+  movendoRPM: 300,           // |velocidade| acima disso = em movimento
+  saidaMin: 0.02,            // |saída| acima disso = o motor está sendo comandado
+  segurandoPecaA: 10,        // intake: corrente acima disso, parado = segurando peça
+  parMinA: 5,                // par: os dois motores acima disso para comparar
+  swerveAndandoA: 10,        // tração: média dos 4 módulos acima disso = andando
+  amostraMin: 2,             // s de amostras para um indicador valer
+  amostraSegurandoPeca: 1,   // s
+  amostraSwerve: 5,          // s
+  amostraResistencia: 10,    // s, com a corrente variando mais que resistenciaFaixaA
+  resistenciaFaixaA: 50,     // A
+  coletaIntervalo: 0.5,      // s fora do estado "segurando" para contar uma nova coleta
 };
 const DT = 0.05;             // s — resolução da análise (20 amostras por segundo)
 const ESPACO_MAX = 0.3;      // s — falhas menores que isso não quebram um alerta em dois
@@ -412,8 +425,8 @@ function analisar(log, nomeArquivo) {
     const cmd = textoEm(comandosS, tempo[i]);
     return [modo[i], top ? "maior consumo: " + top : "", cmd ? "comandos: " + cmd : ""].filter(Boolean).join(" — ");
   }
-  const add = (nivel, ini, fimI, texto, motor) => {
-    alertas.push({ nivel, ini, fim: fimI, t: tempo[ini], texto, ctx: contexto(ini) });
+  const add = (nivel, ini, fimI, texto, motor, tipo) => {
+    alertas.push({ nivel, tipo, ini, fim: fimI, t: tempo[ini], texto, ctx: contexto(ini) });
     if (motor) motor.nAlertas++;
   };
   const dur = (a, b) => ((b - a + 1) * DT).toFixed(1).replace(".", ",") + " s";
@@ -421,16 +434,16 @@ function analisar(log, nomeArquivo) {
   for (const [a, b] of episodios(i => hab[i] && tensao[i] < LIMITES.tensaoAviso, 0)) {
     let mn = Infinity, im = a; for (let i = a; i <= b; i++) if (tensao[i] < mn) { mn = tensao[i]; im = i; }
     const br = brownout.subarray(a, b + 1).some(x => x > 0);
-    alertas.push({ nivel: br ? "critico" : "aviso", ini: a, fim: b, t: tempo[im],
+    alertas.push({ nivel: br ? "critico" : "aviso", tipo: br ? "brownout" : "tensao", ini: a, fim: b, t: tempo[im],
       texto: `Tensão caiu para ${fmt(mn, 1)} V${br ? " — BROWNOUT (o roboRIO cortou os motores)" : ""} (${total[im].toFixed(0)} A no total)`,
       ctx: contexto(im) });
   }
   for (const [a, b] of episodios(i => brownout[i] > 0 && !(tensao[i] < LIMITES.tensaoAviso), 0)) {
-    add("critico", a, b, "Brownout: o roboRIO cortou a saída dos motores");
+    add("critico", a, b, "Brownout: o roboRIO cortou a saída dos motores", null, "brownout");
   }
   for (const [a, b] of episodios(i => total[i] > LIMITES.picoTotal, 0, 3)) {
     let pk = 0; for (let i = a; i <= b; i++) pk = Math.max(pk, total[i]);
-    add("aviso", a, b, `Pico de corrente total: ${pk.toFixed(0)} A`);
+    add("aviso", a, b, `Pico de corrente total: ${pk.toFixed(0)} A`, null, "pico");
   }
   const brutos = [];   // travado / limite, antes de agrupar
   for (const m of motores) {
@@ -467,9 +480,9 @@ function analisar(log, nomeArquivo) {
     if (g.tipo === "travado") {
       const partes = its.map(x => `${x.m.nome} ${x.pk.toFixed(0)} A`).join(", ");
       const lim = its.some(x => x.noLimite) ? " — chegou ao limite de corrente" : "";
-      add("aviso", g.a, g.b, `${g.mec} parado e puxando corrente por ${dur(g.a, g.b)} (${partes})${lim}. Travado ou segurando força contra algo?`, null);
+      add("aviso", g.a, g.b, `${g.mec} parado e puxando corrente por ${dur(g.a, g.b)} (${partes})${lim}. Travado ou segurando força contra algo?`, null, "travado");
     } else {
-      add("aviso", g.a, g.b, `${nomes(its)} no limite de corrente (${m0.limite} A ${rotuloLimite(m0)}) por ${dur(g.a, g.b)}`, null);
+      add("aviso", g.a, g.b, `${nomes(its)} no limite de corrente (${m0.limite} A ${rotuloLimite(m0)}) por ${dur(g.a, g.b)}`, null, "limite");
     }
     for (const x of its) x.m.nAlertas++;
   }
@@ -479,7 +492,7 @@ function analisar(log, nomeArquivo) {
       if (ep.length) {
         let mx = -Infinity, im = ep[0][0];
         for (const [a, b] of ep) for (let i = a; i <= b; i++) if (m.temperatura[i] > mx) { mx = m.temperatura[i]; im = i; }
-        add(nivel, ep[0][0], ep[ep.length - 1][1], `${m.nome} chegou a ${mx.toFixed(0)} °C (passou de ${lt} °C)`, m);
+        add(nivel, ep[0][0], ep[ep.length - 1][1], `${m.nome} chegou a ${mx.toFixed(0)} °C (passou de ${lt} °C)`, m, "temperatura");
         break;
       }
     }
@@ -496,7 +509,7 @@ function analisar(log, nomeArquivo) {
     }, LIMITES.parTempo)) {
       let ix = 0, iy = 0; for (let i = a; i <= b; i++) { ix += Math.abs(x.corrente[i]); iy += Math.abs(y.corrente[i]); }
       const n = b - a + 1;
-      add("aviso", a, b, `${x.mecanismo}: motores desequilibrados por ${dur(a, b)} — ${x.nome} ${(ix / n).toFixed(0)} A × ${y.nome} ${(iy / n).toFixed(0)} A (um puxando, outro sendo arrastado?)`, x);
+      add("aviso", a, b, `${x.mecanismo}: motores desequilibrados por ${dur(a, b)} — ${x.nome} ${(ix / n).toFixed(0)} A × ${y.nome} ${(iy / n).toFixed(0)} A (um puxando, outro sendo arrastado?)`, x, "par");
     }
   }
   alertas.sort((a, b) => (a.nivel === b.nivel ? a.t - b.t : a.nivel === "critico" ? -1 : 1));
@@ -516,6 +529,102 @@ function analisar(log, nomeArquivo) {
   return { nomeArquivo, mapa, N, tempo, zero, inicio, fim, modo, hab, tensao, total, pdhOk, brownout, motores,
     energiaTotal, porMec, vIni, vFim, vMin: isFinite(vMin) ? vMin : NaN, iVMin, picoI, iPico,
     mediaHab: nHab ? somaIhab / nHab : 0, tempoHab: nHab * DT, ah, alertas, fixos };
+}
+
+// =====================================================================
+// Indicadores de saúde de uma sessão (para comparar partidas)
+// =====================================================================
+const INTAKE_ID = 19;
+const TIPOS_EVENTO = { travado: "travado", limite: "no limite de corrente", temperatura: "temperatura alta", brownout: "brownout" };
+
+function mediana(arr) {
+  if (!arr.length) return null;
+  const a = Float64Array.from(arr).sort(), m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+
+function calcularIndicadores(R) {
+  const L = LIMITES, N = R.N, valores = {}, catalogo = [];
+  const def = (chave, nome, un, subsistema, pior, minimoAbs, valor) => {
+    catalogo.push({ chave, nome, un, subsistema, pior, minimoAbs });
+    valores[chave] = valor === null || valor === undefined || !isFinite(valor) ? null : valor;
+  };
+  // mediana das amostras habilitadas em que cond(i) vale, se houver amostras suficientes
+  const med = (cond, f, minSeg) => {
+    const xs = [];
+    for (let i = 0; i < N; i++) if (R.hab[i] && cond(i)) xs.push(f(i));
+    return xs.length * DT >= minSeg ? mediana(xs) : null;
+  };
+  const abs = Math.abs;
+
+  for (const m of R.motores) {
+    const sub = m.mecanismo, rot = `${m.nome} (CAN ${m.id})`;
+    if (m.tipo === "SparkMax") {
+      def(`${m.id}:segurar`, `${rot}: corrente para segurar`, "A", sub, "maior", 1,
+        med(i => abs(m.velocidade[i]) < L.paradoRPM && abs(m.saida[i]) > L.saidaMin, i => abs(m.corrente[i]), L.amostraMin));
+    }
+    def(`${m.id}:movimento`, `${rot}: corrente em movimento`, "A", sub, "maior", 1,
+      med(i => abs(m.velocidade[i]) > L.movendoRPM, i => abs(m.corrente[i]), L.amostraMin));
+    let t0 = null, tmax = -Infinity;
+    for (let i = 0; i < N; i++) if (R.hab[i] && isFinite(m.temperatura[i])) { if (t0 === null) t0 = m.temperatura[i]; tmax = Math.max(tmax, m.temperatura[i]); }
+    def(`${m.id}:aquecimento`, `${rot}: aquecimento`, "°C", sub, "maior", 5, t0 === null ? null : tmax - t0);
+    def(`${m.id}:tempMax`, `${rot}: temperatura máxima`, "°C", sub, "maior", 5, t0 === null ? null : tmax);
+  }
+
+  // pares (elevador, ângulo): maior ÷ menor
+  const pares = new Map();
+  for (const m of R.motores) if (m.par) { if (!pares.has(m.par)) pares.set(m.par, []); pares.get(m.par).push(m); }
+  for (const [par, ms] of pares) {
+    if (ms.length !== 2) continue;
+    const [x, y] = ms;
+    def(`par:${par}:desequilibrio`, `${x.mecanismo}: desequilíbrio entre os motores`, "×", x.mecanismo, "maior", 0.15,
+      med(i => abs(x.corrente[i]) > L.parMinA && abs(y.corrente[i]) > L.parMinA,
+        i => Math.max(abs(x.corrente[i]), abs(y.corrente[i])) / Math.min(abs(x.corrente[i]), abs(y.corrente[i])), L.amostraMin));
+  }
+
+  // tração: cada módulo em relação à média dos módulos
+  const tracao = R.motores.filter(m => m.mecanismo === "Tração swerve");
+  if (tracao.length > 1) {
+    const media = i => tracao.reduce((s, m) => s + abs(m.corrente[i]), 0) / tracao.length;
+    for (const m of tracao) {
+      def(`${m.id}:modulo`, `${m.nome}: corrente em relação aos outros módulos`, "×", m.mecanismo, "maior", 0.15,
+        med(i => media(i) > L.swerveAndandoA, i => abs(m.corrente[i]) / media(i), L.amostraSwerve));
+    }
+  }
+
+  // intake
+  const it = R.motores.find(m => m.id === INTAKE_ID);
+  if (it) {
+    const seg = i => R.hab[i] && abs(it.corrente[i]) > L.segurandoPecaA && abs(it.velocidade[i]) < L.paradoRPM && abs(it.saida[i]) > L.saidaMin;
+    let n = 0, coletas = 0, fora = Infinity;
+    for (let i = 0; i < N; i++) {
+      if (seg(i)) { if (fora * DT >= L.coletaIntervalo) coletas++; n++; fora = 0; } else fora++;
+    }
+    def(`${INTAKE_ID}:tempoSegurando`, "Intake: tempo segurando peça", "s", it.mecanismo, "maior", 5, n * DT);
+    def(`${INTAKE_ID}:correnteSegurando`, "Intake: corrente segurando peça", "A", it.mecanismo, "maior", 1,
+      med(seg, i => abs(it.corrente[i]), L.amostraSegurandoPeca));
+    def(`${INTAKE_ID}:coletas`, "Intake: coletas", "", it.mecanismo, "maior", null, coletas);
+  }
+
+  // bateria
+  let vMin = Infinity, sx = 0, sy = 0, sxx = 0, sxy = 0, n = 0, iMin = Infinity, iMax = -Infinity;
+  for (let i = 0; i < N; i++) {
+    if (!R.hab[i] || !isFinite(R.tensao[i])) continue;
+    const x = R.total[i], y = R.tensao[i];
+    vMin = Math.min(vMin, y); sx += x; sy += y; sxx += x * x; sxy += x * y; n++;
+    iMin = Math.min(iMin, x); iMax = Math.max(iMax, x);
+  }
+  const den = n * sxx - sx * sx;
+  const resist = n * DT >= L.amostraResistencia && iMax - iMin > L.resistenciaFaixaA && den > 0
+    ? -((n * sxy - sx * sy) / den) * 1000 : null;
+  def("bateria:tensaoMin", "Bateria: tensão mínima", "V", "Bateria", "menor", 0.3, n ? vMin : null);
+  def("bateria:resistencia", "Bateria: resistência aparente (bateria + cabos)", "mΩ", "Bateria", "maior", 3, resist);
+
+  // eventos (só no gráfico, nunca avaliados)
+  for (const [tipo, nome] of Object.entries(TIPOS_EVENTO)) {
+    def(`eventos:${tipo}`, `Eventos: ${nome}`, "", "Robô", "maior", null, R.alertas.filter(a => a.tipo === tipo).length);
+  }
+  return { valores, catalogo };
 }
 
 // =====================================================================
