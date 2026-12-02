@@ -1,54 +1,56 @@
-package frc.robot.subsystems;
+package frc.robot.subsystems.Manipulator.Pivot;
 
 
 import com.revrobotics.spark.SparkLowLevel.MotorType;
+import com.revrobotics.RelativeEncoder;
 import com.revrobotics.spark.SparkMax;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.filter.SlewRateLimiter;
-import edu.wpi.first.units.VoltageUnit;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.Constants;
-import frc.robot.Robot;
 import frc.robot.RobotContainer;
 
 
+public class Pivot_Sub extends SubsystemBase{
 
-public class Pivo_Sub extends SubsystemBase{
+    public final SparkMax Pivot1;
+    public final SparkMax Pivot2;
 
-        public static  SparkMax Mrot1;
-        public static  SparkMax Mrot2;
-        public double encoderA, encoderB; 
-        public double AnguloA, AnguloB;
-        public double alvoRot = 0.0, alvoInc = 0.0;
-        public static double rotAtual, incAtual;
-        double speed = 0.5;
-    
-        private PIDController pidRot, pidInc;
-    
-        private SlewRateLimiter rampA, rampB;
-        double Kp1 = 0.001, Kp2 = 0.001;
-    
-    public Pivo_Sub() {
-    
-        Mrot1 = new SparkMax(Constants.Inc_Up, MotorType.kBrushless);
-        Mrot2 = new SparkMax(Constants.Inc_Down, MotorType.kBrushless);
+    public RelativeEncoder Pivot_encoderA, Pivot_encoderB;
+    public double Angle_A, Angle_B;
 
-        
-        
+    public double alvoRot = 0.0, alvoInc = 0.0;
+    public double rotAtual, incAtual;
+    
+    private PIDController pidRot, pidInc;
+    private double Kp1 = 0.001, Kp2 = 0.001;
+
+    private SlewRateLimiter rampA, rampB;
+
+    private double speed = 0.5;
+
+    public Pivot_Sub() {
+    
+        Pivot1 = new SparkMax(PivotConstants.Inc_Up, MotorType.kBrushless);
+        Pivot2 = new SparkMax(PivotConstants.Inc_Down, MotorType.kBrushless);
+
+        Pivot_encoderA = Pivot1.getEncoder();
+        Pivot_encoderB = Pivot2.getEncoder();
 
         rampA = new SlewRateLimiter(3);
         rampB = new SlewRateLimiter(3);
     }
 
     public void setRotacao(double graus) {
+
         speed = 0.5;
         Kp1 = 0.0015;
         Kp2 = 0.0015;
         alvoRot = graus;
     }
     public void setInclinacao(double graus) {
+
         speed = 0.2;
         Kp1 = 0.0022;
         Kp2 = 0.0022;
@@ -62,22 +64,21 @@ public class Pivo_Sub extends SubsystemBase{
         pidInc = new PIDController(Kp2, 0.0, 0);
 
         //Motor 1
-            encoderA = Mrot1.getEncoder().getPosition();
+            double Pivot_position1 = Pivot_encoderA.getPosition();
         
-            AnguloA = 
-                (encoderA/Constants.GearBoxA) * 360;
+            Angle_A = 
+                (Pivot_position1/PivotConstants.PivotGearBoxA) * 360;
 
 
         //Motor 2
-            encoderB = Mrot2.getEncoder().getPosition();
+            double Pivot_position2 = Pivot_encoderB.getPosition();
 
-            AnguloB = 
-                (encoderB/Constants.GearBoxB) * 360;
+            Angle_B = 
+                (Pivot_position2/PivotConstants.PivotGearBoxB) * 360;
 
 
-        rotAtual = (AnguloA + AnguloB) / 2.0;
-        incAtual = (AnguloB - AnguloA) / 2.0;
-
+        rotAtual = (Angle_A + Angle_B) / 2.0;
+        incAtual = (Angle_B - Angle_A) / 2.0;
 
         if (RobotContainer.joystick.getLeftTriggerAxis() > 0.05 && RobotContainer.joystick.leftBumper().getAsBoolean() == false) {
 
@@ -101,48 +102,48 @@ public class Pivo_Sub extends SubsystemBase{
         outputA = rampA.calculate(outputA);
         outputB = rampB.calculate(outputB);
 
-        Mrot1.set(outputA);
-        Mrot2.set(outputB);
+        Pivot1.set(outputA);
+        Pivot2.set(outputB);
         
 
         SmartDashboard.putNumber(
-            "Robo/Manipulador/EncoderA", encoderA
+            "Robot/Pivot/EncoderA", Pivot_position1
         );
 
         SmartDashboard.putNumber(
-            "Robo/Manipulador/EncoderB", encoderB
+            "Robot/Pivot/EncoderB", Pivot_position2
         );
 
         SmartDashboard.putNumber(
-            "Robo/Manipulador/AnguloA", AnguloA
+            "Robot/Pivot/Angle_A", Angle_A
         );
 
         SmartDashboard.putNumber(
-            "Robo/Manipulador/AnguloB", AnguloB
+            "Robot/Pivot/Angle_B", Angle_B
         );
 
         SmartDashboard.putNumber(
-            "Robo/Manipulador/RotacaoAtual", rotAtual
+            "Robot/Pivot/RotacaoAtual", rotAtual
         );
 
         SmartDashboard.putNumber(
-            "Robo/Manipulador/InclinacaoAtual", incAtual
+            "Robot/Pivot/InclinacaoAtual", incAtual
         );
 
         SmartDashboard.putNumber(
-            "Robo/Manipulador/OutputRotacao", outputRot
+            "Robot/Pivot/OutputRotacao", outputRot
         );
 
         SmartDashboard.putNumber(
-            "Robo/Manipulador/OutputInclinacao", outputInc
+            "Robot/Pivot/OutputInclinacao", outputInc
         );
 
         SmartDashboard.putNumber(
-            "Robo/Manipulador/OutputA", outputA
+            "Robot/Pivot/OutputA", outputA
         );
 
         SmartDashboard.putNumber(
-            "Robo/Manipulador/OutputB", outputB
+            "Robot/Pivot/OutputB", outputB
         );
     }
 }

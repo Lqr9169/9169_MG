@@ -1,38 +1,45 @@
-// Copyright (c) FIRST and other WPILib contributors.
-// Open Source Software; you can modify and/or share it under the terms of
-// the WPILib BSD license file in the root directory of this project.
-
 package frc.robot;
+
 
 import com.ctre.phoenix6.HootAutoReplay;
 import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
-
 import edu.wpi.first.wpilibj.TimedRobot;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import frc.robot.subsystems.CommandSwerveDrivetrain;
-import frc.robot.subsystems.Angle_Sub;
-import frc.robot.subsystems.Pivo_Sub;
-import frc.robot.subsystems.Elevator_Sub;
-import frc.robot.subsystems.Intake_And_OutTake_Sub;
+import frc.robot.subsystems.Elevator.ElevatorConstants;
+import frc.robot.subsystems.Incliner.InclinerConstants;
 
 
 public class Robot extends TimedRobot {
+
     private Command m_autonomousCommand;
-    SparkMaxConfig globalConfig;
-    SparkMaxConfig seguidorElv;
-    SparkMaxConfig seguidorElvAng;
-    public static SparkMaxConfig seguidorManipulo1;
-    public static SparkMaxConfig seguidorManipulo2;
     
+    private final RobotContainer container;
 
+    // CONFIGS //
 
-    private final RobotContainer m_robotContainer;
-    
+        // GLOBAL CONFIG
+            private final SparkMaxConfig globalConfig;
+
+        // ELEVATOR CONFIG //
+            private final SparkMaxConfig LeaderElv;
+            private final SparkMaxConfig FollowElv;
+
+        // INCLINER CONFIG //
+            private final SparkMaxConfig LeaderIncliner;
+            private final SparkMaxConfig FollowIncliner;
+
+        // PIVOT CONFIG 1 //
+            private final SparkMaxConfig Pivot1;
+
+        // PIVOT CONFIG 2 //
+            private final SparkMaxConfig Pivot2;
+
+        // IN_OUT CONFIG //
+            private final SparkMaxConfig In_Out;
 
     /* log and replay timestamp and joystick data */
     private final HootAutoReplay m_timeAndJoystickReplay = new HootAutoReplay()
@@ -40,62 +47,118 @@ public class Robot extends TimedRobot {
         .withJoystickReplay();
 
     public Robot() {
-        m_robotContainer = new RobotContainer();
+
+        container = new RobotContainer();
+
+        // CONFIGS //
+
+            // GLOBAL CONFIG
+                globalConfig = new SparkMaxConfig();
+
+            // ELEVATOR CONFIG //
+                LeaderElv = new SparkMaxConfig();
+                FollowElv = new SparkMaxConfig();
+
+            // INCLINER CONFIG //
+                LeaderIncliner = new SparkMaxConfig();
+                FollowIncliner = new SparkMaxConfig();
+
+            // PIVOT CONFIG 1 //
+                Pivot1 = new SparkMaxConfig();
+
+            // PIVOT CONFIG 2 //
+                Pivot2 = new SparkMaxConfig();
+            
+            // IN_OUT CONFIG //
+                In_Out = new SparkMaxConfig();
     }
 
     @Override
     public void robotInit() {
         
-        globalConfig = new SparkMaxConfig();
-        seguidorElv = new SparkMaxConfig();
-        seguidorManipulo1 = new SparkMaxConfig();
-        seguidorManipulo2 = new SparkMaxConfig();
-        seguidorElvAng = new SparkMaxConfig();
+        // CONFIGS //
+        
+            // GLOBAL CONFIG //
+                globalConfig
+                    .smartCurrentLimit(40)
+                    .idleMode(IdleMode.kBrake);
 
-        globalConfig
-        .smartCurrentLimit(40)
-        .idleMode(IdleMode.kBrake);
+            // ELEVATOR CONFIG //
+                LeaderElv.apply(globalConfig);
 
-        seguidorElv
-        .apply(globalConfig)
-        .follow(Constants.Elev_ME, true);
+                container.ElevatorSub.Elevator_SPKE.configure(
+                    LeaderElv, 
+                    ResetMode.kResetSafeParameters, 
+                    PersistMode.kPersistParameters
+                );
 
-        seguidorManipulo1
-        .apply(globalConfig)
-        .follow(Constants.Inc_Up,true);
+                FollowElv
+                    .apply(globalConfig)
+                    .follow(ElevatorConstants.Elev_ME, true);
 
-        seguidorManipulo2
-        .apply(globalConfig)
-        .follow(Constants.Inc_Up,false);
+                container.ElevatorSub.Elevator_SPKD.configure(
+                    FollowElv, 
+                    ResetMode.kResetSafeParameters, 
+                    PersistMode.kPersistParameters
+                );
 
-        seguidorElvAng
-        .apply(globalConfig)
-        .follow(Constants.Ang_ME, true);
+            // INCLINER CONFIG //
+                LeaderIncliner.apply(globalConfig);
+
+                container.InclinerSub.Angle_SPKE.configure(
+                    LeaderIncliner, 
+                    ResetMode.kResetSafeParameters, 
+                    PersistMode.kPersistParameters
+                );
+
+                FollowIncliner
+                    .apply(globalConfig)
+                    .follow(InclinerConstants.Ang_ME);
+
+                container.InclinerSub.Angle_SPKD.configure(
+                    FollowIncliner, 
+                    ResetMode.kResetSafeParameters, 
+                    PersistMode.kPersistParameters
+                );
+
+            // PIVOT CONFIG 1 //
+                Pivot1
+                    .apply(globalConfig);
+
+                container.PivotSub.Pivot1.configure(
+                    Pivot1, 
+                    ResetMode.kResetSafeParameters, 
+                    PersistMode.kPersistParameters
+                );
+
+            // PIVOT CONFIG 2 //
+                Pivot2
+                    .apply(globalConfig);
 
 
-        Elevator_Sub.Elevator_SPKE.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-        Elevator_Sub.Elevator_SPKD.configure(seguidorElv, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-        Pivo_Sub.Mrot1.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-        Angle_Sub.Angle_SPKE.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-        Angle_Sub.Angle_SPKD.configure(seguidorElvAng, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
-        Intake_And_OutTake_Sub.Manipulator_SPK.configure(globalConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
+                container.PivotSub.Pivot2.configure(
+                    Pivot2, 
+                    ResetMode.kResetSafeParameters, 
+                    PersistMode.kPersistParameters
+                );
+
+            // IN_OUT CONFIG //
+                In_Out
+                    .apply(globalConfig);
+
+                container.In_Out_Sub.Manipulator_SPK.configure(
+                    In_Out, 
+                    ResetMode.kResetSafeParameters, 
+                    PersistMode.kPersistParameters
+                );
     }
 
     @Override
     public void robotPeriodic() {
+
         m_timeAndJoystickReplay.update();
+
         CommandScheduler.getInstance().run();
-        
-        
-        SmartDashboard.putNumber("encoderElev1", Elevator_Sub.Elevator_SPKE.getEncoder().getPosition());
-        SmartDashboard.putNumber("encoderRot", Pivo_Sub.rotAtual);
-        SmartDashboard.putNumber("encoderMangulo", Pivo_Sub.incAtual);
-        SmartDashboard.putNumber("encoderManipulador", Intake_And_OutTake_Sub.Manipulator_SPK.getEncoder().getPosition());
-        SmartDashboard.putNumber("corrente_manipulo", Intake_And_OutTake_Sub.Manipulator_SPK.getOutputCurrent());
-        SmartDashboard.putNumber("ang_elev", Angle_Sub.encoder.get() * 360);
-        
-        SmartDashboard.putBoolean("fim de curso", Elevator_Sub.fim_De_Curso.get());
-    
     }
 
     @Override
@@ -109,13 +172,13 @@ public class Robot extends TimedRobot {
 
     @Override
     public void autonomousInit() {
-        m_autonomousCommand = m_robotContainer.getAutonomousCommand();
+        m_autonomousCommand = container.getAutonomousCommand();
 
         if (m_autonomousCommand != null) {
             CommandScheduler.getInstance().schedule(m_autonomousCommand);
         }
 
-        m_robotContainer.setAutonomousMode(true);
+        container.setAutonomousMode(true);
     }
 
     @Override
@@ -130,7 +193,7 @@ public class Robot extends TimedRobot {
             CommandScheduler.getInstance().cancel(m_autonomousCommand);
         }
 
-        m_robotContainer.setAutonomousMode(false);
+        container.setAutonomousMode(false);
     }
 
     @Override

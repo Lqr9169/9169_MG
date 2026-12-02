@@ -1,28 +1,29 @@
 package frc.robot.commands;
 
+
 import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
 import edu.wpi.first.wpilibj2.command.SequentialCommandGroup;
-import frc.robot.subsystems.Angle_Sub;
-import frc.robot.subsystems.Elevator_Sub;
-import frc.robot.subsystems.Intake_And_OutTake_Sub;
-import frc.robot.subsystems.Pivo_Sub;
+import frc.robot.subsystems.Elevator.Elevator_Sub;
+import frc.robot.subsystems.Incliner.Incliner_Sub;
+import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Sub;
+import frc.robot.subsystems.Manipulator.Pivot.Pivot_Sub;
 import frc.robot.Constants;
+
 
 public class Absolute0 extends SequentialCommandGroup{
 
-    public Absolute0(Elevator_Sub elev, Angle_Sub elevang, Pivo_Sub ManipuloSub, Intake_And_OutTake_Sub manipulador){
+    public Absolute0(Elevator_Sub ElevatorSub, Incliner_Sub InclinerSub, Pivot_Sub PivotSub, In_Out_Sub In_Out_Sub) {
     
         addCommands(
             new ParallelCommandGroup(
-                new Elevator_CMD(elev, Constants.Elev_Default),
-                new Rotation_CMD(ManipuloSub, Constants.Rot0),
-                new OutTake_CMD(manipulador, 0)
+                new Elevator_CMD(ElevatorSub, Constants.Elev_Default),
+                new Rotation_CMD(PivotSub, Constants.Rot0),
+                new OutTake_CMD(In_Out_Sub, 0)
             ),
             new ParallelCommandGroup(
-                new Angle_CMD(elevang, Constants.Ang_Default),
-                new Incline_CMD(ManipuloSub, Constants.Inc_Default)
-            )
-            
+                new Angle_CMD(InclinerSub, Constants.Ang_Default),
+                new Tilt_CMD(PivotSub, Constants.Inc_Default)
+            )   
         );
-}
+    }
 }
