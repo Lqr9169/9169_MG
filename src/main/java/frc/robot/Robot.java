@@ -114,7 +114,7 @@ public class Robot extends TimedRobot {
 
                 FollowIncliner
                     .apply(globalConfig)
-                    .follow(InclinerConstants.Ang_ME);
+                    .follow(InclinerConstants.Ang_ME, true); // invertido: os motores 15 e 16 ficam espelhados no mecanismo
 
                 container.InclinerSub.Angle_SPKD.configure(
                     FollowIncliner, 

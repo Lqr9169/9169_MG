@@ -20,6 +20,7 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.PowerDistribution;
 import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
 import edu.wpi.first.wpilibj.RobotController;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
@@ -54,6 +55,10 @@ public class EnergyLogger {
     private final List<BaseStatusSignal> sinaisTalon = new ArrayList<>();
     private final Set<String> comandosAtivos = new LinkedHashSet<>();
     private int ciclo = 0;
+
+    /** Logo após o boot o PDH ainda não mandou a 1ª mensagem CAN e a leitura dá "CAN Receive has Timed Out". */
+    private static final double ESPERA_PDH_S = 1.0;
+    private final double inicio = Timer.getFPGATimestamp();
 
     public EnergyLogger(RobotContainer container) {
         CommandSwerveDrivetrain drivetrain = container.drivetrain;
@@ -121,12 +126,14 @@ public class EnergyLogger {
 
     public void periodic() {
         tensaoBateria.update(r(RobotController.getBatteryVoltage(), 0.01));
-        correnteTotal.update(r(pdh.getTotalCurrent(), 0.1));
-        if (ciclo++ % 10 == 0) { // canais a 5 Hz: o array de 24 valores e o que mais pesa no arquivo
-            double[] canais = pdh.getAllCurrents();
-            for (int i = 0; i < canais.length; i++) canais[i] = r(canais[i], 0.1);
-            correnteCanais.update(canais);
-            temperaturaPdh.update(r(pdh.getTemperature(), 1));
+        if (Timer.getFPGATimestamp() - inicio >= ESPERA_PDH_S) {
+            correnteTotal.update(r(pdh.getTotalCurrent(), 0.1));
+            if (ciclo++ % 10 == 0) { // canais a 5 Hz: o array de 24 valores e o que mais pesa no arquivo
+                double[] canais = pdh.getAllCurrents();
+                for (int i = 0; i < canais.length; i++) canais[i] = r(canais[i], 0.1);
+                correnteCanais.update(canais);
+                temperaturaPdh.update(r(pdh.getTemperature(), 1));
+            }
         }
         brownout.update(RobotController.isBrownedOut());
         modo.update(modoAtual());
