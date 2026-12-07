@@ -22,11 +22,11 @@ import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import frc.robot.subsystems.Angle_Sub;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
-import frc.robot.subsystems.Elevator_Sub;
-import frc.robot.subsystems.Intake_And_OutTake_Sub;
-import frc.robot.subsystems.Pivo_Sub;
+import frc.robot.subsystems.Elevator.ElevatorConstants;
+import frc.robot.subsystems.Incliner.InclinerConstants;
+import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Constants;
+import frc.robot.subsystems.Manipulator.Pivot.PivotConstants;
 
 /**
  * Grava no arquivo .wpilog tudo que o Relatorio de Energia precisa
@@ -55,7 +55,8 @@ public class EnergyLogger {
     private final Set<String> comandosAtivos = new LinkedHashSet<>();
     private int ciclo = 0;
 
-    public EnergyLogger(CommandSwerveDrivetrain drivetrain) {
+    public EnergyLogger(RobotContainer container) {
+        CommandSwerveDrivetrain drivetrain = container.drivetrain;
         // NetworkTables fica fora do log: o SmartDashboard ja tem muita coisa e encheria o roboRIO.
         DataLogManager.logNetworkTables(false);
         DataLogManager.start();
@@ -74,14 +75,14 @@ public class EnergyLogger {
 
         // ---------------- Motores ----------------
         // SparkMax: limite esperado = o smartCurrentLimit do globalConfig em Robot.robotInit.
-        adicionarSpark(Elevator_Sub.Elevator_SPKE, Constants.Elev_ME, "Elevador E", "Elevador", "elevador");
-        adicionarSpark(Elevator_Sub.Elevator_SPKD, Constants.Elev_MD, "Elevador D", "Elevador", "elevador");
-        adicionarSpark(Angle_Sub.Angle_SPKE, Constants.Ang_ME, "Ângulo E", "Ângulo", "angulo");
-        adicionarSpark(Angle_Sub.Angle_SPKD, Constants.Ang_MD, "Ângulo D", "Ângulo", "angulo");
+        adicionarSpark(container.ElevatorSub.Elevator_SPKE, ElevatorConstants.Elev_ME, "Elevador E", "Elevador", "elevador");
+        adicionarSpark(container.ElevatorSub.Elevator_SPKD, ElevatorConstants.Elev_MD, "Elevador D", "Elevador", "elevador");
+        adicionarSpark(container.InclinerSub.Angle_SPKE, InclinerConstants.Ang_ME, "Ângulo E", "Ângulo", "angulo");
+        adicionarSpark(container.InclinerSub.Angle_SPKD, InclinerConstants.Ang_MD, "Ângulo D", "Ângulo", "angulo");
         // Pivo e diferencial: cada motor tem saida propria, entao fica fora do alerta de par.
-        adicionarSpark(Pivo_Sub.Mrot1, Constants.Inc_Up, "Pivô A", "Pivô", null);
-        adicionarSpark(Pivo_Sub.Mrot2, Constants.Inc_Down, "Pivô B", "Pivô", null);
-        adicionarSpark(Intake_And_OutTake_Sub.Manipulator_SPK, Constants.Intake_Motor, "Manipulador", "Manipulador", null);
+        adicionarSpark(container.PivotSub.Pivot1, PivotConstants.Inc_Up, "Pivô A", "Pivô", null);
+        adicionarSpark(container.PivotSub.Pivot2, PivotConstants.Inc_Down, "Pivô B", "Pivô", null);
+        adicionarSpark(container.In_Out_Sub.Manipulator_SPK, In_Out_Constants.Intake_Motor, "Manipulador", "Manipulador", null);
 
         // TalonFX do swerve: ordem dos modulos em TunerConstants = FE, FD, TE, TD.
         String[] modulos = {"FE", "FD", "TE", "TD"};

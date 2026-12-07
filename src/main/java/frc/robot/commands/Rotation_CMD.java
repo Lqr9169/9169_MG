@@ -1,43 +1,36 @@
 package frc.robot.commands;
 
 
-import edu.wpi.first.units.measure.MutResistance;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
-import frc.robot.Constants;
-import frc.robot.Robot;
-import frc.robot.RobotContainer;
-import frc.robot.subsystems.Pivo_Sub;
-
+import frc.robot.subsystems.Manipulator.Pivot.Pivot_Sub;
 
 
 public class Rotation_CMD extends Command {
 
-  private final Pivo_Sub MRsub;
-  double setpoint;
-  double erro;
+  private final Pivot_Sub PivotSub;
 
-  public Rotation_CMD(Pivo_Sub MRsub, double angulo) {
+  private double setpoint;
+  private double erro;
+
+  public Rotation_CMD(Pivot_Sub PivotSub, double angulo) {
+
+    this.PivotSub = PivotSub;
+
     setpoint = angulo;
-    this.MRsub = MRsub;
-
-    addRequirements(MRsub);
+    
+    addRequirements(PivotSub);
   }
 
   @Override
   public void initialize() {
-    MRsub.setRotacao(setpoint);
+
+    PivotSub.setRotacao(setpoint);
   }
 
   @Override
   public void execute() {
       
-    erro = setpoint - MRsub.rotAtual;
-    
-    //if (MRsub.rotAtual <= 35.0) {
-    //    
-    //  MRsub.setInclinacao(0.0);
-    //}
+    erro = setpoint - PivotSub.rotAtual;
   }
 
   @Override
