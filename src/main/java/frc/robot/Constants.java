@@ -3,22 +3,31 @@ package frc.robot;
 
 public class Constants {
 
+  // ENERGY (EnergyLogger) //
+
+    /** ID CAN do PDH (REV). 1 e o padrao de fabrica; confira no REV Hardware Client. */
+    public static final int PDH_ID = 1;
+    /** smartCurrentLimit aplicado a todos os SparkMax (globalConfig em Robot.robotInit). */
+    public static final int LIMITE_CORRENTE_SPARK = 40;
+
   // POSITIONS //
 
     // ELEVATOR POSITIONS //
+    // Valores em rotações do motor. Redução trocada de 12:1 para 9:1:
+    // novo = antigo × 9/12 (× 0,75). Valores antigos (12:1) comentados ao lado.
 
       // DEFAULT //
-        public static final double Elev_Default = -1;
+        public static final double Elev_Default = -0.75;    // 12:1 -> -1
 
       // TOWER //
-        public static final double Elev_Tower1 = 0;
-        public static final double Elev_Tower2 = -11.5;
-        public static final double Elev_Tower3 = -11.5;
+        public static final double Elev_Tower1 = 0;         // 12:1 -> 0
+        public static final double Elev_Tower2 = -8.625;    // 12:1 -> -11.5
+        public static final double Elev_Tower3 = -8.625;    // 12:1 -> -11.5
 
       // MATRIZ //
-        public static final double Elev_Mat1 = 0;
-        public static final double Elev_Mat2 = 0;
-        public static final double Elev_Mat3 = -26.7;
+        public static final double Elev_Mat1 = 0;           // 12:1 -> 0
+        public static final double Elev_Mat2 = 0;           // 12:1 -> 0
+        public static final double Elev_Mat3 = -20.025;     // 12:1 -> -26.7
 
     // MANIPULATOR TILT POSITIONS //
 

@@ -18,6 +18,7 @@ public class Robot extends TimedRobot {
     private Command m_autonomousCommand;
     
     private final RobotContainer container;
+    private EnergyLogger energyLogger;
 
     // CONFIGS //
 
@@ -80,7 +81,7 @@ public class Robot extends TimedRobot {
         
             // GLOBAL CONFIG //
                 globalConfig
-                    .smartCurrentLimit(40)
+                    .smartCurrentLimit(Constants.LIMITE_CORRENTE_SPARK)
                     .idleMode(IdleMode.kBrake);
 
             // ELEVATOR CONFIG //
@@ -113,7 +114,7 @@ public class Robot extends TimedRobot {
 
                 FollowIncliner
                     .apply(globalConfig)
-                    .follow(InclinerConstants.Ang_ME);
+                    .follow(InclinerConstants.Ang_ME, true); // invertido: os motores 15 e 16 ficam espelhados no mecanismo
 
                 container.InclinerSub.Angle_SPKD.configure(
                     FollowIncliner, 
@@ -151,6 +152,9 @@ public class Robot extends TimedRobot {
                     ResetMode.kResetSafeParameters, 
                     PersistMode.kPersistParameters
                 );
+
+        // Depois de todos os configure, para o log registrar a configuracao que ficou de fato nos SparkMax.
+        energyLogger = new EnergyLogger(container);
     }
 
     @Override
@@ -159,6 +163,8 @@ public class Robot extends TimedRobot {
         m_timeAndJoystickReplay.update();
 
         CommandScheduler.getInstance().run();
+
+        energyLogger.periodic();
     }
 
     @Override
