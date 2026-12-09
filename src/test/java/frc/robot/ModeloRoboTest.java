@@ -32,6 +32,13 @@ class ModeloRoboTest {
     }
 
     @Test
+    void noCadAGarraFicaUmPoucoAtrasDoEixoEOBracoPassaDaVertical() {
+        // frente do robô = lado da bateria (+X do CAD); no CAD a torre está em pé, garra 9 cm atrás do eixo
+        assertTrue(PIVO_GARRA.getX() < PIVO_INCLINADOR.getX(), "garra atrás do eixo: " + PIVO_GARRA);
+        assertTrue(BRACO_ANGULO_CAD_GRAUS > 90, "braço passou da vertical para trás: " + BRACO_ANGULO_CAD_GRAUS);
+    }
+
+    @Test
     void carroSobeAoLongoDaTorre() {
         Pose3d[] c = componentes(0.30, BRACO_ANGULO_CAD_GRAUS, 0, 0);
         mesmaPosicao(PIVO_INCLINADOR.plus(new Translation3d(0, 0, 0.30)), c[1].getTranslation());

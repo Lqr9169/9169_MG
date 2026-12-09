@@ -15,7 +15,8 @@ import edu.wpi.first.math.util.Units;
  * - a garra (pivô diferencial) fica no topo do carro e inclina/gira ali.
  *
  * Referencial do robô (WPILib): X para a frente, Y para a esquerda, Z para cima,
- * origem no centro do chassi, no chão. A frente é para onde o braço desce.
+ * origem no centro do chassi, no chão. A frente é o lado da bateria (+X do CAD) e o braço desce
+ * para a frente — conferido pela equipe no AdvantageScope.
  *
  * Os números saem de tools/modelo-3d/separar_modelo.py; se o CAD mudar, rode o
  * script de novo e copie os valores impressos para cá e para o config.json.
@@ -26,10 +27,11 @@ public final class ModeloRobo {
     /** Eixo do inclinador (centro do eixo sextavado de 25"). */
     public static final Translation3d PIVO_INCLINADOR = new Translation3d(0.0, 0.0, 0.3189);
     /** Eixo de inclinação da garra com o carro embaixo e o braço na pose do CAD. */
-    public static final Translation3d PIVO_GARRA = new Translation3d(0.0914, 0.0, 0.8627);
+    public static final Translation3d PIVO_GARRA = new Translation3d(-0.0914, 0.0, 0.8627);
     /**
      * Ângulo do encoder do inclinador na pose em que o CAD foi desenhado (torre em pé): o ângulo da
-     * linha eixo→garra medido da horizontal para a frente. Dá ≈ 80,46°, o Ang_Intake (80°) do código.
+     * linha eixo→garra medido da horizontal da frente (encoder 0 = braço deitado para a frente).
+     * Dá ≈ 99,5°: no CAD a garra está 9 cm atrás do eixo.
      */
     public static final double BRACO_ANGULO_CAD_GRAUS = Math.toDegrees(Math.atan2(
         PIVO_GARRA.getZ() - PIVO_INCLINADOR.getZ(), PIVO_GARRA.getX() - PIVO_INCLINADOR.getX()));

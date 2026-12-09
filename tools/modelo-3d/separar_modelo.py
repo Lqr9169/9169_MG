@@ -68,11 +68,12 @@ def main(entrada, saida):
         if ferragem(g, i): continue
         (garra if eh_da_garra(g, i) else carro).append(i)
 
-    # CAD -> robô: centro do chassi na origem, chão em z=0, frente = -X do CAD (para onde o braço desce)
+    # CAD -> robô: centro do chassi na origem, chão em z=0, frente = +X do CAD (lado da bateria;
+    # conferido pela equipe no AdvantageScope)
     pontos = np.vstack([g.points(i, 7) for i in base])
     cx, cy = (pontos[:, 0].min() + pontos[:, 0].max()) / 2, (pontos[:, 1].min() + pontos[:, 1].max()) / 2
     chao = pontos[:, 2].min()
-    X = np.array([[-1, 0, 0, cx], [0, -1, 0, cy], [0, 0, 1, -chao], [0, 0, 0, 1]], float)
+    X = np.array([[1, 0, 0, -cx], [0, 1, 0, -cy], [0, 0, 1, -chao], [0, 0, 0, 1]], float)
     def robo(p): return (X @ np.append(p, 1))[:3]
 
     os.makedirs(saida, exist_ok=True)

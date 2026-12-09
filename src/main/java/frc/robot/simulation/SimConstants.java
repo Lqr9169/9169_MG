@@ -53,8 +53,8 @@ public final class SimConstants {
     public static final double INC_BRACO_EQUIVALENTE_M =
         3 * INC_MOMENTO_INERCIA / (2 * (INC_MASSA_KG * INC_CG_M + GARRA_MASSA_KG * GARRA_DISTANCIA_M));
     /**
-     * Ângulo do encoder (graus do código) com o braço na horizontal. Coerente com o CAD: na pose
-     * desenhada o braço está a 80,46° da horizontal, que é o Ang_Intake (80°) do código.
+     * Ângulo do encoder (graus do código) com o braço deitado na horizontal para a frente. ESTIMATIVA
+     * (o modelo 3D usa a mesma suposição: encoder 0 = horizontal na frente).
      */
     public static final double INC_OFFSET_HORIZONTAL_GRAUS = 0.0;
     /** Batentes do braço na simulação (graus do código). ESTIMATIVA (posições usadas: 23° a 80°). */
