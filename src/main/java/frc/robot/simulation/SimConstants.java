@@ -76,4 +76,11 @@ public final class SimConstants {
     public static final double INTAKE_SAIDA_COLETANDO = 0.3;
     /** Tempo coletando até a peça entrar. ESTIMATIVA. */
     public static final double INTAKE_TEMPO_PEGAR_S = 0.25;
+
+    // ---- visualização ----
+    /** Altura do eixo do inclinador acima do carro do elevador no fundo (m). ESTIMATIVA. */
+    public static final double INC_EIXO_ALTURA_M = 0.30;
+    /** Limites da tensão da bateria simulada (V). */
+    public static final double BATERIA_MIN_V = 6.0;
+    public static final double BATERIA_MAX_V = 12.5;
 }

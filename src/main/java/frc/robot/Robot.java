@@ -9,6 +9,8 @@ import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import frc.robot.simulation.RobotSim;
+import frc.robot.simulation.SimConstants;
 import frc.robot.subsystems.Elevator.ElevatorConstants;
 import frc.robot.subsystems.Incliner.InclinerConstants;
 
@@ -19,6 +21,7 @@ public class Robot extends TimedRobot {
     
     private final RobotContainer container;
     private EnergyLogger energyLogger;
+    private RobotSim robotSim;   // só existe na simulação
 
     // CONFIGS //
 
@@ -219,6 +222,14 @@ public class Robot extends TimedRobot {
     @Override
     public void testExit() {}
 
+
     @Override
-    public void simulationPeriodic() {}
+    public void simulationInit() {
+        robotSim = RobotSim.doContainer(container);
+    }
+
+    @Override
+    public void simulationPeriodic() {
+        robotSim.update(SimConstants.DT);
+    }
 }
