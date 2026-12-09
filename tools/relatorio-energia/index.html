@@ -255,6 +255,22 @@ const ESPACO_MAX = 0.3;      // s — falhas menores que isso não quebram um al
 // =====================================================================
 // Leitura do arquivo .wpilog (formato WPILOG v1.0 do WPILib)
 // =====================================================================
+// Robô compilado no Windows sem "options.encoding = 'UTF-8'": o javac lê o .java como Windows-1252
+// e "Tração" vira "TraÃ§Ã£o". Desfaz isso: volta cada caractere ao byte do Windows-1252 e relê
+// como UTF-8. Só troca se o resultado for UTF-8 válido; senão, devolve o texto como veio.
+const CP1252 = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ";
+const utf8Estrito = new TextDecoder("utf-8", { fatal: true });
+function consertarTexto(s) {
+  if (!/[ÃÂ]/.test(s)) return s;
+  const b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x80 || (c >= 0xA0 && c <= 0xFF)) b[i] = c;
+    else { const k = CP1252.indexOf(s[i]); if (k < 0) return s; b[i] = 0x80 + k; }
+  }
+  try { return utf8Estrito.decode(b); } catch (e) { return s; }
+}
+
 function lerWpilog(buf) {
   const dv = new DataView(buf);
   const u8 = new Uint8Array(buf);
@@ -302,7 +318,7 @@ function lerWpilog(buf) {
             case "float": v = dv.getFloat32(p, true); break;
             case "int64": v = Number(dv.getBigInt64(p, true)); break;
             case "boolean": v = u8[p] !== 0; break;
-            case "string": case "json": v = txt.decode(u8.subarray(p, p + tam)); break;
+            case "string": case "json": v = consertarTexto(txt.decode(u8.subarray(p, p + tam))); break;
             case "double[]": { v = []; for (let i = 0; i < tam; i += 8) v.push(dv.getFloat64(p + i, true)); break; }
             default: v = null;
           }

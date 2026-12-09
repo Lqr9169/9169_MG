@@ -125,6 +125,11 @@ teste("null não entra no normal", async () => {
   const a = await avaliar([20, null, 22, 21, 23, 41]);
   certo(a.length === 1 && a[0].sessao === 5 && Math.abs(a[0].normal - 21.5) < 1e-9, JSON.stringify(a));
 });
+teste("conserta nomes com acentos estragados (código compilado como Windows-1252)", async () => {
+  const page = await abrirPagina();
+  const r = await page.evaluate(() => ["TraÃ§Ã£o FE", "Ã‚ngulo D", "PivÃ´ A", "DireÃ§Ã£o swerve", "Tração", "Ãgua?", "Elevador E"].map(consertarTexto));
+  certo(JSON.stringify(r) === JSON.stringify(["Tração FE", "Ângulo D", "Pivô A", "Direção swerve", "Tração", "Ãgua?", "Elevador E"]), JSON.stringify(r));
+});
 teste("pior = menor (tensão mínima caindo)", async () => {
   const a = await avaliar([11, 11.1, 10.9, 11, 9.5], "menor", 0.3);
   certo(a.length === 1 && a[0].tipo === "fora" && a[0].sessao === 4, JSON.stringify(a));
