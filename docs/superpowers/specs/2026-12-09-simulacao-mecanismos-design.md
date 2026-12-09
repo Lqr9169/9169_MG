@@ -68,11 +68,11 @@ Elevador, inclinador, pivô e intake ficam parados na simulação.
 |---|---|---|
 | Robô inteiro | 35,2 kg | CAD (massproperties) |
 | Inclinador (INCLINER COMPLETO) | 4,19 kg; centro de massa a 0,176 m do eixo (junta "Revolute 1", eixo Y) | CAD |
-| Inclinador — redução | 2 NEO, cada um com 3 × MAXPlanetary 5:1 (125:1) + MAX 90° (1:1) + corrente #25, pinhão 18t; coroa do eixo: **a confirmar** (há uma 60t no documento → 125 × 60/18 ≈ 417:1) | CAD (BOM) |
-| Garra diferencial (pivô + intake) | 6,94 kg (documento "Garra Diferencial", `differential drive.iam (1)`); **não está montada na Assembly 1** | CAD |
+| Inclinador — redução | 2 NEO, cada um com 3 × MAXPlanetary 5:1 (125:1) + MAX 90° (1:1) + corrente #25 18t → 60t: **≈ 417:1** | CAD (BOM) + confirmado pela equipe |
+| Garra diferencial (pivô + intake) | 6,94 kg (documento "Garra Diferencial", `differential drive.iam (1)`), **na ponta do braço do inclinador, a 55,148 cm do eixo**; não está montada na Assembly 1 | CAD + equipe |
 | Pivô — redução | `PivotGearBoxA = 3,8095`, `PivotGearBoxB = 3,8333` rotações do motor por volta da saída | código (`PivotConstants`) |
-| Elevador (conjunto) | 12,5 kg ao todo; a massa que sobe é só o carro + o que vai nele | CAD; separar o carro |
-| Elevador — redução e quanto sobe por rotação | **a confirmar** (o documento "Elevador de corrente" tem 4:1, 5:1, 3:1, coroas 18t/20t/32t, mais de um mecanismo junto) | — |
+| Elevador (conjunto) | 12,5 kg ao todo; a massa que sobe é o carro + inclinador (4,19 kg) + garra (6,94 kg) | CAD; massa do carro separada do conjunto no CAD |
+| Elevador — redução | caixa **9:1**, coroa do motor **18t** e coroas móveis **20t**, corrente #25 (passo 6,35 mm) → **1,27 cm por rotação do motor**; "Mat3" (−26,7 rot) ≈ 34 cm do fundo | equipe |
 | Intake | NEO, potências 0,5 (coleta), 0,15 (segurar), −0,6 (soltar); o comando acha a peça com corrente ≥ 39 A | código |
 | SparkMax | limite de corrente 40 A (`Constants.LIMITE_CORRENTE_SPARK`), brake | código |
 
@@ -121,8 +121,12 @@ Elevador, inclinador, pivô e intake ficam parados na simulação.
 - Dados do CAD como ponto de partida; números que faltam ficam em `SimConstants` com "ESTIMATIVA".
 - Pivô sem acoplamento físico entre os eixos nesta versão (cada motor com sua carga).
 - Peça simulada automática no intake + botão manual `Sim/TemPeca`.
-- Momento de inércia do inclinador: massa × (0,176 m)² + inércia própria do CAD, somando a garra
-  (6,94 kg) na ponta se ela estiver montada no inclinador.
+- Momento de inércia do inclinador: inércia do CAD em torno do eixo + garra como massa na ponta
+  (6,94 kg × 0,551 m²). Torque de gravidade no pior caso ≈ 45 N·m.
+- O inclinador e a garra sobem junto com o carro do elevador (a junta do inclinador está no conjunto
+  do elevador no CAD), então entram na massa do `ElevatorSim`.
+- Redução do inclinador fica como está (417:1, ~18× mais torque do que o necessário com 40 A, ~1 s de
+  23° a 80°). A simulação permite testar outra redução mudando só o `SimConstants`.
 
 ## Deixado para quem construir
 
