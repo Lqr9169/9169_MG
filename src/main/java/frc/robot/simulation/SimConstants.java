@@ -66,4 +66,14 @@ public final class SimConstants {
     public static final double PIVO_REDUCAO_B = frc.robot.subsystems.Manipulator.Pivot.PivotConstants.PivotGearBoxB;
     /** Inércia da garra vista por cada motor, na saída (kg·m²). ESTIMATIVA. */
     public static final double PIVO_INERCIA = 0.02;
+
+    // ---- intake (SparkMax 19) ----
+    /** Redução motor → roda. ESTIMATIVA. */
+    public static final double INTAKE_REDUCAO = 1.0;
+    /** Inércia da roda (kg·m²). ESTIMATIVA. */
+    public static final double INTAKE_INERCIA = 0.0005;
+    /** Acima desta saída o intake está coletando (o código usa 0,5 para coletar e 0,15 para segurar). */
+    public static final double INTAKE_SAIDA_COLETANDO = 0.3;
+    /** Tempo coletando até a peça entrar. ESTIMATIVA. */
+    public static final double INTAKE_TEMPO_PEGAR_S = 0.25;
 }
