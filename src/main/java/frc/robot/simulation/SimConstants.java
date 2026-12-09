@@ -34,4 +34,29 @@ public final class SimConstants {
     public static final double ELEV_ALTURA_MAX_M = 0.40;
     /** Abaixo desta altura o fim de curso (DIO 1) fica apertado. */
     public static final double ELEV_FIM_DE_CURSO_M = 0.005;
+
+    // ---- inclinador (SparkMax 15 + seguidor 16, Through Bore no DIO 0) ----
+    /** 3 × MAXPlanetary 5:1 + MAX 90° (1:1) + corrente 18t → 60t ≈ 416,67:1 (CAD + EQUIPE). */
+    public static final double INC_REDUCAO = 125.0 * 60.0 / 18.0;
+    /** Centro de massa do inclinador até o eixo (CAD, junta "Revolute 1"). */
+    public static final double INC_CG_M = 0.176;
+    /** Centro da garra até o eixo do inclinador (EQUIPE). */
+    public static final double GARRA_DISTANCIA_M = 0.55148;
+    /** Momento de inércia em torno do eixo: inclinador + garra na ponta (kg·m²). */
+    public static final double INC_MOMENTO_INERCIA =
+        INC_MASSA_KG * INC_CG_M * INC_CG_M + GARRA_MASSA_KG * GARRA_DISTANCIA_M * GARRA_DISTANCIA_M;
+    /**
+     * Comprimento "equivalente" para o SingleJointedArmSim, que supõe uma barra uniforme
+     * (gravidade = 3g/(2L)·cos θ). Com este L, o torque de gravidade fica igual ao real:
+     * g · (m_inc·r_inc + m_garra·r_garra).
+     */
+    public static final double INC_BRACO_EQUIVALENTE_M =
+        3 * INC_MOMENTO_INERCIA / (2 * (INC_MASSA_KG * INC_CG_M + GARRA_MASSA_KG * GARRA_DISTANCIA_M));
+    /** Ângulo do encoder (graus do código) com o braço na horizontal. ESTIMATIVA. */
+    public static final double INC_OFFSET_HORIZONTAL_GRAUS = 0.0;
+    /** Batentes do braço na simulação (graus do código). ESTIMATIVA (posições usadas: 23° a 80°). */
+    public static final double INC_MIN_GRAUS = 15;
+    public static final double INC_MAX_GRAUS = 90;
+    /** Onde o braço começa na simulação (Constants.Ang_Default). */
+    public static final double INC_INICIAL_GRAUS = 45;
 }
