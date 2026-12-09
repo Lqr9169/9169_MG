@@ -52,7 +52,10 @@ public final class SimConstants {
      */
     public static final double INC_BRACO_EQUIVALENTE_M =
         3 * INC_MOMENTO_INERCIA / (2 * (INC_MASSA_KG * INC_CG_M + GARRA_MASSA_KG * GARRA_DISTANCIA_M));
-    /** Ângulo do encoder (graus do código) com o braço na horizontal. ESTIMATIVA. */
+    /**
+     * Ângulo do encoder (graus do código) com o braço na horizontal. Coerente com o CAD: na pose
+     * desenhada o braço está a 80,46° da horizontal, que é o Ang_Intake (80°) do código.
+     */
     public static final double INC_OFFSET_HORIZONTAL_GRAUS = 0.0;
     /** Batentes do braço na simulação (graus do código). ESTIMATIVA (posições usadas: 23° a 80°). */
     public static final double INC_MIN_GRAUS = 15;
@@ -78,8 +81,7 @@ public final class SimConstants {
     public static final double INTAKE_TEMPO_PEGAR_S = 0.25;
 
     // ---- visualização ----
-    /** Altura do eixo do inclinador acima do carro do elevador no fundo (m). ESTIMATIVA. */
-    public static final double INC_EIXO_ALTURA_M = 0.30;
+    // posições das peças para o modelo 3D: ver frc.robot.ModeloRobo (medidas do CAD)
     /** Limites da tensão da bateria simulada (V). */
     public static final double BATERIA_MIN_V = 6.0;
     public static final double BATERIA_MAX_V = 12.5;

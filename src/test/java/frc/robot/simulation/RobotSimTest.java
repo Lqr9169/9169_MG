@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
-import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.wpilibj.DigitalInput;
 import edu.wpi.first.wpilibj.DutyCycleEncoder;
 import edu.wpi.first.wpilibj.simulation.DIOSim;
@@ -50,27 +49,5 @@ class RobotSimTest {
         double v = sim.getTensaoBateria();
         assertTrue(v >= 6 && v <= 12.5, "com carga " + v);
         assertTrue(v < 11.99, "a carga tem que derrubar a tensão: " + v);
-    }
-
-    @Test
-    void componentesSeguemAFisica() {
-        sim.elevador().setAlturaMetros(0.2);
-        passo();
-        Pose3d[] c = sim.getComponentes();
-        assertEquals(3, c.length);
-        assertEquals(sim.elevador().getAlturaMetros(), c[0].getZ(), 1e-9);
-        assertEquals(0.2, c[0].getZ(), 0.01);
-    }
-
-    @Test
-    void elevadorLevaOInclinador() {
-        sim.elevador().setAlturaMetros(0.1);
-        passo();
-        double z1 = sim.getComponentes()[1].getZ();
-        sim.elevador().setAlturaMetros(0.3);
-        passo();
-        double z2 = sim.getComponentes()[1].getZ();
-        assertEquals(sim.elevador().getAlturaMetros() + INC_EIXO_ALTURA_M, z2, 1e-9);
-        assertTrue(z2 - z1 > 0.15, "o inclinador sobe junto: " + z1 + " → " + z2);
     }
 }

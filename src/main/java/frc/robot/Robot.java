@@ -21,6 +21,7 @@ public class Robot extends TimedRobot {
     
     private final RobotContainer container;
     private EnergyLogger energyLogger;
+    private ComponentesLogger componentesLogger;
     private RobotSim robotSim;   // só existe na simulação
 
     // CONFIGS //
@@ -158,6 +159,7 @@ public class Robot extends TimedRobot {
 
         // Depois de todos os configure, para o log registrar a configuracao que ficou de fato nos SparkMax.
         energyLogger = new EnergyLogger(container);
+        componentesLogger = new ComponentesLogger(container);   // modelo 3D no AdvantageScope
     }
 
     @Override
@@ -168,6 +170,7 @@ public class Robot extends TimedRobot {
         CommandScheduler.getInstance().run();
 
         energyLogger.periodic();
+        componentesLogger.periodic();
     }
 
     @Override
