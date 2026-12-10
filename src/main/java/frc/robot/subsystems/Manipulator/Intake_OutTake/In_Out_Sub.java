@@ -31,7 +31,7 @@ public class In_Out_Sub extends SubsystemBase{
 
     public void Metodoverica(){
 
-        Manipulator_SPK.set(In_Out_Constants.Speed_Intake2);
+        Manipulator_SPK.stopMotor();
     }
 
     @Override

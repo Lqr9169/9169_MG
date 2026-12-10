@@ -31,7 +31,7 @@ public class Incliner_Sub extends SubsystemBase{
         Angle_SPKE = new SparkMax(InclinerConstants.Ang_ME, MotorType.kBrushless);
         Angle_SPKD = new SparkMax(InclinerConstants.Ang_MD, MotorType.kBrushless);
 
-        encoder = new DutyCycleEncoder(0, 1.0, 0.729);
+        encoder = new DutyCycleEncoder(0, 1.0, 0.7654044191351105);
         encoder.setInverted(true);
 
         pid = new PIDController(0.023, 0, 0);
@@ -51,7 +51,7 @@ public class Incliner_Sub extends SubsystemBase{
         Angle = encoder.get() * 360;
 
         double output = pid.calculate(Angle, setpoint);
-        output = MathUtil.clamp(output, -1, 1);
+        output = MathUtil.clamp(output, -0.3, 0.3);
         output = ramp.calculate(output);
 
         Angle_SPKE.set(output);

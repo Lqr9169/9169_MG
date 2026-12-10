@@ -23,6 +23,7 @@ import frc.robot.commands.OutTake_CMD;
 import frc.robot.commands.sequential_Intake;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.limelight_Sub;
 import frc.robot.subsystems.Elevator.Elevator_Sub;
 import frc.robot.subsystems.Incliner.Incliner_Sub;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Constants;
@@ -68,6 +69,8 @@ public class RobotContainer {
 
     private final SendableChooser<Command> autoChooser;
 
+    private final limelight_Sub limelight = new limelight_Sub();
+
     private boolean robotCentricMode = false;
     private boolean autonomousMode = false;
 
@@ -110,7 +113,7 @@ public class RobotContainer {
             // PONTUA LEVEL 1 MATRIZ //
             joystick.a().onTrue(
                 new sequential_OutTake(
-                    PivotSub, Constants.Inc_Mat1, Constants.Rot180,
+                    PivotSub, Constants.Inc_Mat1, Constants.Rot0,
                     In_Out_Sub, In_Out_Constants.Speed_Outtake,
                     InclinerSub, Constants.Ang_Mat1,
                     ElevatorSub, Constants.Elev_Mat1
@@ -120,7 +123,7 @@ public class RobotContainer {
             // PONTUA LEVEL 2 MATRIZ //
             joystick.x().onTrue(
                 new sequential_OutTake(
-                    PivotSub, Constants.Inc_Mat2,Constants.Rot180,
+                    PivotSub, Constants.Inc_Mat2,Constants.Rot0,
                     In_Out_Sub, In_Out_Constants.Speed_Outtake,
                     InclinerSub,Constants.Ang_Mat2,
                     ElevatorSub, Constants.Elev_Mat2
@@ -130,7 +133,7 @@ public class RobotContainer {
             // PONTUA LEVEL 3 MATRIZ //
             joystick.y().onTrue(
                 new sequential_OutTake(
-                    PivotSub, Constants.Inc_Mat3 ,Constants.Rot180,
+                    PivotSub, Constants.Inc_Mat3 ,Constants.Rot0,
                     In_Out_Sub, In_Out_Constants.Speed_Outtake,
                     InclinerSub, Constants.Ang_Mat3,
                     ElevatorSub, Constants.Elev_Mat3
@@ -153,7 +156,7 @@ public class RobotContainer {
             // PONTUA LEVEL 2 TOWER //
                 joystick.x().and(left_Bumper).onTrue(
                     new sequential_OutTake(
-                        PivotSub, Constants.Inc_Tower2,Constants.Rot180,
+                        PivotSub, Constants.Inc_Tower2,Constants.Rot0,
                         In_Out_Sub, In_Out_Constants.Speed_OuttakeT,
                         InclinerSub,Constants.Ang_Tower2,
                         ElevatorSub, Constants.Elev_Tower2
@@ -163,7 +166,7 @@ public class RobotContainer {
             // PONTUA LEVEL 3 TOWER //
                 joystick.y().and(left_Bumper).onTrue(
                     new sequential_OutTake(
-                        PivotSub, Constants.Inc_Tower3 ,Constants.Rot180,
+                        PivotSub, Constants.Inc_Tower3 ,Constants.Rot0,
                         In_Out_Sub, In_Out_Constants.Speed_OuttakeT,
                         InclinerSub, Constants.Ang_Tower3,
                         ElevatorSub, Constants.Elev_Tower3
@@ -173,7 +176,7 @@ public class RobotContainer {
         // COLETA //
             joystick.b().onTrue(
                 new sequential_Intake(
-                    PivotSub, Constants.Inc_Intake, Constants.Rot180,
+                    PivotSub, Constants.Inc_Intake, Constants.Rot0,
                     In_Out_Sub, In_Out_Constants.Speed_Intake,
                     InclinerSub, Constants.Ang_Intake,
                     ElevatorSub, Constants.Elev_Default
@@ -196,6 +199,9 @@ public class RobotContainer {
                     In_Out_Sub
                 )
             );
+
+
+            joystick.leftBumper().and(joystick.rightBumper()).onTrue(Commands.runOnce(() -> {limelight.snapShot();}));
 
         //////////////////////////////////////////////////////////////////////////
          

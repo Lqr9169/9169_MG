@@ -49,6 +49,6 @@ public class Intake_CMD extends Command {
 
   @Override
   public boolean isFinished() {
-    return In_Out_Sub.volts >= 39 && time.get() > 0.1;
+    return In_Out_Sub.volts >= 26 && time.get() > 0.1;
   }
 }
