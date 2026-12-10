@@ -52,11 +52,6 @@ public class RobotContainer {
         .withDriveRequestType(DriveRequestType.OpenLoopVoltage);        
 
 
-    private final SwerveRequest.FieldCentricFacingAngle headingController = new SwerveRequest.FieldCentricFacingAngle()
-            .withDriveRequestType(DriveRequestType.OpenLoopVoltage)
-            .withMaxAbsRotationalRate(MaxAngularRate) // correção de direção nunca gira mais rápido que o piloto
-            .withHeadingPID(0.6, 0.0, 0.13);
-
     private final PilotagemSwerve pilotagem = new PilotagemSwerve();
     private double ultimoCiclo = Timer.getFPGATimestamp();
 
@@ -241,15 +236,13 @@ public class RobotContainer {
                                 .withRotationalRate(giro);
                     }
 
+                    // alvo e direção atual vêm os dois da pose do robô, então não precisa
+                    // compensar a aliança vermelha aqui
                     headingDesejado = alvo;
-                    var alliance = DriverStation.getAlliance();
-                    Rotation2d targetHeading = headingDesejado;
-                    if (alliance.isPresent() && alliance.get() == DriverStation.Alliance.Red) {
-                        targetHeading = headingDesejado.plus(Rotation2d.fromDegrees(180));
-                    }
-                    return headingController.withVelocityX(v[0])
+                    return fieldDrive.withVelocityX(v[0])
                             .withVelocityY(v[1])
-                            .withTargetDirection(targetHeading);
+                            .withRotationalRate(pilotagem.correcaoDirecao(
+                                alvo, estado.Pose.getRotation(), MaxAngularRate));
                 }
             )
         );

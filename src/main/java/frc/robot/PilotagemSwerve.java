@@ -32,12 +32,20 @@ public class PilotagemSwerve {
     /** Abaixo disso (rad/s) o robô é considerado parado de girar e a direção é travada. */
     public static final double GIRO_PARADO_RAD_S = 0.15;
 
+    /** rad/s de giro por rad de erro na correção de direção. */
+    public static final double KP_DIRECAO = 2.0;
+    /** Erro (graus) a partir do qual a correção liga... */
+    public static final double LIGA_CORRECAO_GRAUS = 3.0;
+    /** ...e abaixo do qual ela desliga. A folga entre os dois evita liga-desliga (barulho). */
+    public static final double DESLIGA_CORRECAO_GRAUS = 1.0;
+
     private static final double DT_PADRAO = 0.02;
     /** Se passou mais que isso desde a última chamada (robô desabilitado), recomeça do zero. */
     private static final double DT_MAXIMO = 0.1;
 
     private double vx, vy, w;
     private Rotation2d alvo;
+    private boolean corrigindo;
 
     /** Stick (-1..1) para fração da velocidade (-1..1): zona morta reescalada + curva ao quadrado. */
     public static double curva(double stick) {
@@ -87,8 +95,24 @@ public class PilotagemSwerve {
         return alvo;
     }
 
+    /**
+     * Giro (rad/s) para voltar à direção travada. Só proporcional, sem derivativo (o D em cima da
+     * leitura do giroscópio gerava ruído), e com tolerância: erros pequenos dão zero, para as
+     * rodas não ficarem virando de um lado para o outro com o robô parado.
+     */
+    public double correcaoDirecao(Rotation2d alvo, Rotation2d atual, double maximo) {
+        double erro = alvo.minus(atual).getRadians();   // já vem entre -pi e pi
+        double erroGraus = Math.abs(Math.toDegrees(erro));
+        if (corrigindo ? erroGraus < DESLIGA_CORRECAO_GRAUS : erroGraus < LIGA_CORRECAO_GRAUS) {
+            corrigindo = false;
+            return 0.0;
+        }
+        corrigindo = true;
+        return Math.max(-maximo, Math.min(maximo, KP_DIRECAO * erro));
+    }
+
     /** Esquece rampa e direção travada (ex.: ao trocar de modo). */
     public void zerar() {
-        vx = 0; vy = 0; w = 0; alvo = null;
+        vx = 0; vy = 0; w = 0; alvo = null; corrigindo = false;
     }
 }

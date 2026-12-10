@@ -115,4 +115,48 @@ class PilotagemSwerveTest {
         p.translacao(0, 0, 1.0);   // voltou do autônomo / desabilitado
         assertEquals(90, p.direcaoParaSegurar(false, Rotation2d.fromDegrees(90), 0.0).getDegrees(), 1e-9);
     }
+
+    // ---------- correção da direção ----------
+    private static final double MAX = 4.7;
+
+    @Test
+    void erroPequenoNaoCorrigeParaAsRodasNaoFicaremMexendo() {
+        PilotagemSwerve p = new PilotagemSwerve();
+        assertEquals(0, p.correcaoDirecao(Rotation2d.fromDegrees(2), Rotation2d.fromDegrees(0), MAX), 1e-12);
+        assertEquals(0, p.correcaoDirecao(Rotation2d.fromDegrees(-2), Rotation2d.fromDegrees(0), MAX), 1e-12);
+    }
+
+    @Test
+    void erroGrandeCorrigeParaOLadoCertoEProporcional() {
+        PilotagemSwerve p = new PilotagemSwerve();
+        double w10 = p.correcaoDirecao(Rotation2d.fromDegrees(10), Rotation2d.fromDegrees(0), MAX);
+        assertEquals(PilotagemSwerve.KP_DIRECAO * Math.toRadians(10), w10, 1e-9);
+        assertTrue(p.correcaoDirecao(Rotation2d.fromDegrees(-10), Rotation2d.fromDegrees(0), MAX) < 0);
+    }
+
+    @Test
+    void correcaoPegaOCaminhoMaisCurtoPassandoPor180() {
+        PilotagemSwerve p = new PilotagemSwerve();
+        double w = p.correcaoDirecao(Rotation2d.fromDegrees(175), Rotation2d.fromDegrees(-175), MAX);
+        assertTrue(w < 0, "de -175 para 175 é girar 10° para trás: " + w);
+        assertEquals(-PilotagemSwerve.KP_DIRECAO * Math.toRadians(10), w, 1e-9);
+    }
+
+    @Test
+    void correcaoNuncaPassaDoGiroMaximo() {
+        PilotagemSwerve p = new PilotagemSwerve();
+        assertEquals(MAX, p.correcaoDirecao(Rotation2d.fromDegrees(170), Rotation2d.fromDegrees(0), MAX), 1e-9);
+    }
+
+    @Test
+    void quandoComecaACorrigirVaiAteQuaseZeroSemFicarLigandoEDesligando() {
+        PilotagemSwerve p = new PilotagemSwerve();
+        assertTrue(p.correcaoDirecao(Rotation2d.fromDegrees(5), Rotation2d.fromDegrees(0), MAX) > 0);
+        // já corrigindo: 2° ainda corrige (não para na beirada da tolerância)
+        assertTrue(p.correcaoDirecao(Rotation2d.fromDegrees(2), Rotation2d.fromDegrees(0), MAX) > 0);
+        // chegou perto: para
+        assertEquals(0, p.correcaoDirecao(Rotation2d.fromDegrees(0.5), Rotation2d.fromDegrees(0), MAX), 1e-12);
+        // parado: 2° de novo não liga
+        assertEquals(0, p.correcaoDirecao(Rotation2d.fromDegrees(2), Rotation2d.fromDegrees(0), MAX), 1e-12);
+    }
 }
