@@ -60,8 +60,10 @@ public class EnergyLogger {
         // SparkMax: limite esperado = o smartCurrentLimit do globalConfig em Robot.robotInit.
         adicionarSpark(container.ElevatorSub.Elevator_SPKE, ElevatorConstants.Elev_ME, "Elevador E", "Elevador", "elevador");
         adicionarSpark(container.ElevatorSub.Elevator_SPKD, ElevatorConstants.Elev_MD, "Elevador D", "Elevador", "elevador");
-        adicionarSpark(container.InclinerSub.Angle_SPKE, InclinerConstants.Ang_ME, "Ângulo E", "Ângulo", "angulo");
-        adicionarSpark(container.InclinerSub.Angle_SPKD, InclinerConstants.Ang_MD, "Ângulo D", "Ângulo", "angulo");
+        if (container.inclinerHardware != null) {
+            adicionarSpark(container.inclinerHardware.lider(), InclinerConstants.Ang_ME, "Ângulo E", "Ângulo", "angulo");
+            adicionarSpark(container.inclinerHardware.seguidor(), InclinerConstants.Ang_MD, "Ângulo D", "Ângulo", "angulo");
+        }
         // Pivo e diferencial: cada motor tem saida propria, entao fica fora do alerta de par.
         adicionarSpark(container.PivotSub.Pivot1, PivotConstants.Inc_Up, "Pivô A", "Pivô", null);
         adicionarSpark(container.PivotSub.Pivot2, PivotConstants.Inc_Down, "Pivô B", "Pivô", null);

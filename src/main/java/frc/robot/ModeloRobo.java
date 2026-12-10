@@ -4,6 +4,7 @@ import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.util.Units;
+import frc.robot.subsystems.Incliner.InclinerConstants;
 
 /**
  * Onde cada parte móvel do robô está, para o modelo 3D do AdvantageScope
@@ -29,12 +30,10 @@ public final class ModeloRobo {
     /** Eixo de inclinação da garra com o carro embaixo e o braço na pose do CAD. */
     public static final Translation3d PIVO_GARRA = new Translation3d(-0.0914, 0.0, 0.8627);
     /**
-     * Ângulo do encoder do inclinador na pose em que o CAD foi desenhado (torre em pé): o ângulo da
-     * linha eixo→garra medido da horizontal da frente (encoder 0 = braço deitado para a frente).
-     * Dá ≈ 99,5°: no CAD a garra está 9 cm atrás do eixo.
+     * No CAD a torre está em pé, que é o encoder em {@link InclinerConstants#ENCODER_VERTICAL_GRAUS}
+     * (358 no sensor, −2 com sinal). Medido pela equipe; antes o código supunha encoder 0 = deitado.
      */
-    public static final double BRACO_ANGULO_CAD_GRAUS = Math.toDegrees(Math.atan2(
-        PIVO_GARRA.getZ() - PIVO_INCLINADOR.getZ(), PIVO_GARRA.getX() - PIVO_INCLINADOR.getX()));
+    public static final double BRACO_ANGULO_CAD_GRAUS = InclinerConstants.ENCODER_VERTICAL_GRAUS;
     /** Metros que o carro anda por rotação do motor do elevador (redução 9:1, coroa 18 dentes #25). */
     public static final double ELEVADOR_METROS_POR_ROTACAO = 18 * 0.00635 / 9;
 
@@ -52,14 +51,14 @@ public final class ModeloRobo {
      * [0] torre do elevador (model_0), [1] carro (model_1), [2] garra (model_2).
      *
      * @param alturaM         quanto o carro subiu na torre, em metros
-     * @param anguloBracoGraus ângulo do encoder do inclinador (Incliner_Sub.Angle)
+     * @param anguloBracoGraus ângulo do encoder do inclinador, com sinal (Incliner_Sub.getAnguloGraus())
      * @param rotacaoGarraGraus rotação do pivô (Pivot_Sub.rotAtual)
      * @param inclinacaoGarraGraus inclinação do pivô (Pivot_Sub.incAtual)
      */
     public static Pose3d[] componentes(double alturaM, double anguloBracoGraus,
                                        double rotacaoGarraGraus, double inclinacaoGarraGraus) {
-        // subir o ângulo do encoder levanta o braço = girar em -Y
-        Rotation3d braco = new Rotation3d(0, Units.degreesToRadians(BRACO_ANGULO_CAD_GRAUS - anguloBracoGraus), 0);
+        // aumentar o ângulo do encoder deita a torre para a frente = girar em +Y (o topo vai para +X)
+        Rotation3d braco = new Rotation3d(0, Units.degreesToRadians(InclinerConstants.anguloFisico(anguloBracoGraus)), 0);
         Translation3d subida = new Translation3d(0, 0, alturaM).rotateBy(braco);
         Translation3d carro = PIVO_INCLINADOR.plus(subida);
         Translation3d garra = PIVO_INCLINADOR.plus(PIVO_GARRA.minus(PIVO_INCLINADOR).rotateBy(braco)).plus(subida);

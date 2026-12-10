@@ -26,7 +26,7 @@ public class ComponentesLogger {
     public void periodic() {
         Pose3d[] poses = ModeloRobo.componentes(
             ModeloRobo.alturaDoEncoder(container.ElevatorSub.getPosicao()),
-            container.InclinerSub.Angle,
+            container.InclinerSub.getAnguloGraus(),
             container.PivotSub.rotAtual,
             container.PivotSub.incAtual);
         aoVivo.set(poses);

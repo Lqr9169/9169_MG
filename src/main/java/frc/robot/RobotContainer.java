@@ -24,6 +24,8 @@ import frc.robot.commands.sequential_Intake;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.Elevator.Elevator_Sub;
+import frc.robot.subsystems.Incliner.InclinerIO;
+import frc.robot.subsystems.Incliner.InclinerIOSpark;
 import frc.robot.subsystems.Incliner.Incliner_Sub;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Constants;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Sub;
@@ -79,6 +81,8 @@ public class RobotContainer {
         public final In_Out_Sub In_Out_Sub;
         public final Elevator_Sub ElevatorSub;
         public final Incliner_Sub InclinerSub;
+        /** SparkMax e Through Bore do inclinador (só EnergyLogger e simulação usam). Nulo no replay. */
+        public final InclinerIOSpark inclinerHardware;
 
     // NAMEDCOMMANDS //
         private final NamedCommandsRegistry namedCommandsRegistry;
@@ -89,7 +93,11 @@ public class RobotContainer {
             PivotSub = new Pivot_Sub();
             In_Out_Sub = new In_Out_Sub();
             ElevatorSub = new Elevator_Sub();
-            InclinerSub = new Incliner_Sub();
+            // No replay não há hardware: as leituras do inclinador vêm do log.
+            inclinerHardware = Constants.CURRENT_MODE == Constants.Mode.REPLAY ? null : new InclinerIOSpark();
+            InclinerSub = new Incliner_Sub(
+                inclinerHardware != null ? inclinerHardware : new InclinerIO() {},
+                () -> ModeloRobo.alturaDoEncoder(ElevatorSub.getPosicao()));
 
         // NAMEDCOMMANDS //
             namedCommandsRegistry = 

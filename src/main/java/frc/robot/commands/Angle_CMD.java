@@ -10,7 +10,6 @@ public class Angle_CMD extends Command {
   private final Incliner_Sub InclinerSub;
 
   private double graus;
-  private double erro;
 
   public Angle_CMD(Incliner_Sub InclinerSub, double graus) {
 
@@ -24,13 +23,7 @@ public class Angle_CMD extends Command {
   @Override
   public void initialize() {
 
-    InclinerSub.getSetpoint(graus);
-  }
-
-  @Override
-  public void execute() {
-
-    erro = graus - InclinerSub.Angle;
+    InclinerSub.setObjetivo(graus);
   }
 
   @Override
@@ -41,7 +34,9 @@ public class Angle_CMD extends Command {
 
   @Override
   public boolean isFinished() {
-    
-    return Math.abs(erro) < 2.0;
+
+    // O subsistema compara com o objetivo já limitado (ex.: pedir 90 vira 80) e só dá
+    // "chegou" com o Through Bore funcionando.
+    return InclinerSub.noObjetivo();
   }
 }

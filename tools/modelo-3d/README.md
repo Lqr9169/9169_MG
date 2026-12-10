@@ -43,3 +43,17 @@ O teste `ModeloRoboTest.configDoAdvantageScopeUsaOsMesmosEixos` falha se o `conf
 ```bash
 bash ./gradlew test
 ```
+
+## 4. Massas do inclinador (feedforward e simulação)
+
+`massas_cad.py` lê o CAD direto do Onshape e calcula massa, centro de massa e inércia da torre,
+do carro e da garra em relação ao eixo do inclinador. O feedforward de gravidade do
+`Incliner_Sub` e a simulação usam esses números.
+
+```bash
+python3 tools/modelo-3d/massas_cad.py
+```
+
+Copie as linhas impressas no fim para `InclinerConstants.java`. Fora do ambiente da equipe,
+precisa de uma chave da API do Onshape (`ONSHAPE_ACCESS_KEY` e `ONSHAPE_SECRET_KEY`).
+Peças sem massa no CAD contam como zero, então o total sai um pouco abaixo do real.

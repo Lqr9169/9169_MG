@@ -10,7 +10,6 @@ import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.simulation.RobotSim;
 import frc.robot.simulation.SimConstants;
 import frc.robot.subsystems.Elevator.ElevatorConstants;
-import frc.robot.subsystems.Incliner.InclinerConstants;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -39,10 +38,6 @@ public class Robot extends LoggedRobot {
             private final SparkMaxConfig LeaderElv;
             private final SparkMaxConfig FollowElv;
 
-        // INCLINER CONFIG //
-            private final SparkMaxConfig LeaderIncliner;
-            private final SparkMaxConfig FollowIncliner;
-
         // PIVOT CONFIG 1 //
             private final SparkMaxConfig Pivot1;
 
@@ -68,10 +63,6 @@ public class Robot extends LoggedRobot {
             // ELEVATOR CONFIG //
                 LeaderElv = new SparkMaxConfig();
                 FollowElv = new SparkMaxConfig();
-
-            // INCLINER CONFIG //
-                LeaderIncliner = new SparkMaxConfig();
-                FollowIncliner = new SparkMaxConfig();
 
             // PIVOT CONFIG 1 //
                 Pivot1 = new SparkMaxConfig();
@@ -150,24 +141,7 @@ public class Robot extends LoggedRobot {
                     PersistMode.kPersistParameters
                 );
 
-            // INCLINER CONFIG //
-                LeaderIncliner.apply(globalConfig);
-
-                container.InclinerSub.Angle_SPKE.configure(
-                    LeaderIncliner, 
-                    ResetMode.kResetSafeParameters, 
-                    PersistMode.kPersistParameters
-                );
-
-                FollowIncliner
-                    .apply(globalConfig)
-                    .follow(InclinerConstants.Ang_ME, true); // invertido: os motores 15 e 16 ficam espelhados no mecanismo
-
-                container.InclinerSub.Angle_SPKD.configure(
-                    FollowIncliner, 
-                    ResetMode.kResetSafeParameters, 
-                    PersistMode.kPersistParameters
-                );
+            // INCLINER CONFIG: fica em InclinerIOSpark (junto com os soft limits) //
 
             // PIVOT CONFIG 1 //
                 Pivot1
@@ -201,7 +175,8 @@ public class Robot extends LoggedRobot {
                 );
 
         // Depois de todos os configure, para o log registrar a configuracao que ficou de fato nos SparkMax.
-        energyLogger = new EnergyLogger(container);
+        // No replay não há PDH nem motores para ler: a energia já está no log original.
+        if (Constants.CURRENT_MODE != Constants.Mode.REPLAY) energyLogger = new EnergyLogger(container);
         componentesLogger = new ComponentesLogger(container);   // modelo 3D no AdvantageScope
     }
 
@@ -210,7 +185,7 @@ public class Robot extends LoggedRobot {
 
         CommandScheduler.getInstance().run();
 
-        energyLogger.periodic();
+        if (energyLogger != null) energyLogger.periodic();
         componentesLogger.periodic();
     }
 
@@ -269,11 +244,12 @@ public class Robot extends LoggedRobot {
 
     @Override
     public void simulationInit() {
-        robotSim = RobotSim.doContainer(container);
+        // simulationInit também roda no replay (não é o robô real), mas lá não há o que simular.
+        if (Constants.CURRENT_MODE == Constants.Mode.SIM) robotSim = RobotSim.doContainer(container);
     }
 
     @Override
     public void simulationPeriodic() {
-        robotSim.update(SimConstants.DT);
+        if (robotSim != null) robotSim.update(SimConstants.DT);
     }
 }
