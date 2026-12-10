@@ -60,7 +60,17 @@ button:hover, select:hover { border-color: var(--accent); }
 .kpi .l { color: var(--muted); font-size: 13px; }
 .bars { display: grid; grid-template-columns: minmax(110px, 160px) 1fr auto; gap: 8px 12px; align-items: center; }
 .bars .track { background: var(--grid); border-radius: 4px; height: 16px; overflow: hidden; }
+.bars .track { display: flex; }
 .bars .fill { background: var(--bar); height: 100%; border-radius: 4px; }
+.bars .fill.hab + .fill.des { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.bars .fill.hab:has(+ .fill.des) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.bars .fill.des { opacity: .38; }
+.bars .num small { color: var(--muted); }
+.legenda-hab { display: flex; gap: 14px; color: var(--muted); font-size: 13px; margin: -4px 0 10px; }
+.legenda-hab i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--bar); vertical-align: -1px; margin-right: 5px; }
+.legenda-hab i.des { opacity: .38; }
+.tag-sempre { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 10px; background: var(--band-auto); color: var(--accent); white-space: nowrap; }
+#tabCanais input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; width: 100%; min-width: 120px; }
 .bars .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--muted); }
 .bars .num b { color: var(--text); }
 .alerta { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start;
@@ -103,8 +113,10 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 .mini .leg { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .mini .leg i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 @media (max-width: 600px) {
-  .bars { grid-template-columns: 1fr auto; }
-  .bars .track { grid-column: 1 / -1; }
+  .bars { grid-template-columns: 1fr auto; grid-auto-flow: row dense; }
+  .bars > :nth-child(3n+1) { grid-column: 1; }
+  .bars .num { grid-column: 2; }
+  .bars .track { grid-column: 1 / -1; margin-bottom: 4px; }
   .chart { height: 240px; }
 }
 @media print {
@@ -169,8 +181,20 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 
     <section class="card">
       <h2>Quem gastou mais energia</h2>
+      <div class="legenda-hab"><span><i></i>habilitado</span><span><i class="des"></i>desabilitado</span></div>
       <div class="bars" id="barras"></div>
-      <p class="ajuda">“Outros” = roboRIO, rádio, Limelight, perdas na fiação: a diferença entre o que o PDH mediu e a soma dos motores.</p>
+      <p class="ajuda">“Outros” = roboRIO, rádio, Limelight, perdas na fiação: a diferença entre o que o PDH mediu e a soma dos motores. O detalhe está logo abaixo.</p>
+    </section>
+
+    <section class="card" id="cardOutros">
+      <h2>Detalhe de “Outros”</h2>
+      <div class="bars" id="partesOutros"></div>
+      <h2 style="margin-top:18px">Canais do PDH</h2>
+      <div class="tabwrap"><table id="tabCanais"></table></div>
+      <datalist id="sugestoesCanais"></datalist>
+      <p class="ajuda">Dê nome aos canais (o nome fica salvo neste navegador e vale para todas as sessões).
+        <span class="tag-sempre">sempre ligado</span> = puxa corrente quase o tempo todo, até desabilitado: roboRIO, rádio, Limelight, VRM…
+        Os motores aparecem aqui também, mas a energia deles já está na barra de cada mecanismo.</p>
     </section>
 
     <section class="card">
@@ -255,6 +279,22 @@ const ESPACO_MAX = 0.3;      // s — falhas menores que isso não quebram um al
 // =====================================================================
 // Leitura do arquivo .wpilog (formato WPILOG v1.0 do WPILib)
 // =====================================================================
+// Robô compilado no Windows sem "options.encoding = 'UTF-8'": o javac lê o .java como Windows-1252
+// e "Tração" vira "TraÃ§Ã£o". Desfaz isso: volta cada caractere ao byte do Windows-1252 e relê
+// como UTF-8. Só troca se o resultado for UTF-8 válido; senão, devolve o texto como veio.
+const CP1252 = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ";
+const utf8Estrito = new TextDecoder("utf-8", { fatal: true });
+function consertarTexto(s) {
+  if (!/[ÃÂ]/.test(s)) return s;
+  const b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x80 || (c >= 0xA0 && c <= 0xFF)) b[i] = c;
+    else { const k = CP1252.indexOf(s[i]); if (k < 0) return s; b[i] = 0x80 + k; }
+  }
+  try { return utf8Estrito.decode(b); } catch (e) { return s; }
+}
+
 function lerWpilog(buf) {
   const dv = new DataView(buf);
   const u8 = new Uint8Array(buf);
@@ -302,7 +342,7 @@ function lerWpilog(buf) {
             case "float": v = dv.getFloat32(p, true); break;
             case "int64": v = Number(dv.getBigInt64(p, true)); break;
             case "boolean": v = u8[p] !== 0; break;
-            case "string": case "json": v = txt.decode(u8.subarray(p, p + tam)); break;
+            case "string": case "json": v = consertarTexto(txt.decode(u8.subarray(p, p + tam))); break;
             case "double[]": { v = []; for (let i = 0; i < tam; i += 8) v.push(dv.getFloat64(p + i, true)); break; }
             default: v = null;
           }
@@ -412,8 +452,61 @@ function analisar(log, nomeArquivo) {
   for (const m of motores) m.energia = wh(m.potencia);
   const porMec = new Map();
   for (const m of motores) porMec.set(m.mecanismo, (porMec.get(m.mecanismo) || 0) + m.energia);
-  const somaMot = [...porMec.values()].reduce((a, b) => a + b, 0);
-  if (pdhOk) porMec.set("Outros", Math.max(0, energiaTotal - somaMot));
+  // ---- habilitado × desabilitado
+  const whSe = (arr, quer) => { let s = 0; for (let i = 0; i < N; i++) if (hab[i] === quer) s += arr[i]; return s * DT / 3600; };
+  const energiaHab = whSe(potTotal, 1), energiaDes = whSe(potTotal, 0);
+  const porMecHab = new Map(), porMecDes = new Map();
+  for (const m of motores) {
+    m.energiaHab = whSe(m.potencia, 1); m.energiaDes = whSe(m.potencia, 0);
+    porMecHab.set(m.mecanismo, (porMecHab.get(m.mecanismo) || 0) + m.energiaHab);
+    porMecDes.set(m.mecanismo, (porMecDes.get(m.mecanismo) || 0) + m.energiaDes);
+  }
+  if (pdhOk) {
+    const somaM = mp => [...mp.values()].reduce((a, b) => a + b, 0);
+    const oHab = Math.max(0, energiaHab - somaM(porMecHab)), oDes = Math.max(0, energiaDes - somaM(porMecDes));
+    porMecHab.set("Outros", oHab); porMecDes.set("Outros", oDes);
+    porMec.set("Outros", oHab + oDes);
+  }
+
+  // ---- detalhe de "Outros": canais do PDH
+  // Outros = PDH total − motores = (canais sempre ligados) + (o que não passa por canal) + (diferença nos canais dos motores)
+  let outros = null;
+  const canaisRaw = dados.get("Energia/PDH/Canais");
+  if (pdhOk && canaisRaw && canaisRaw.v.length) {
+    const nCan = Math.max(...canaisRaw.v.map(v => v.length));
+    const somaCanaisPot = new Float32Array(N);
+    const canais = [];
+    for (let c = 0; c < nCan; c++) {
+      const cor = new Float32Array(N);
+      let j = 0, atual = 0;
+      for (let i = 0; i < N; i++) {
+        while (j < canaisRaw.t.length && canaisRaw.t[j] <= tempo[i]) { atual = canaisRaw.v[j][c] || 0; j++; }
+        cor[i] = Math.max(0, atual);
+      }
+      const pot = new Float32Array(N);
+      let sH = 0, nH = 0, sD = 0, nD = 0, pico = 0;
+      for (let i = 0; i < N; i++) {
+        pot[i] = (isFinite(tensao[i]) ? tensao[i] : 12) * cor[i];
+        somaCanaisPot[i] += pot[i];
+        if (hab[i]) { sH += cor[i]; nH++; } else { sD += cor[i]; nD++; }
+        if (cor[i] > pico) pico = cor[i];
+      }
+      // "sempre ligado": puxa corrente quase o tempo todo (motor parado puxa ~0 A)
+      const ord = Float32Array.from(cor).sort();
+      const p10 = ord[Math.floor(N * 0.1)];
+      canais.push({ canal: c, mediaHab: nH ? sH / nH : 0, mediaDes: nD ? sD / nD : 0, pico,
+        energiaHab: whSe(pot, 1), energiaDes: whSe(pot, 0), sempreLigado: p10 >= 0.2 });
+    }
+    for (const c of canais) c.energia = c.energiaHab + c.energiaDes;
+    const totalOutros = porMec.get("Outros");
+    const partes = canais.filter(c => c.sempreLigado).sort((a, b) => b.energia - a.energia)
+      .map(c => ({ tipo: "canal", canal: c.canal, energia: c.energia }));
+    let soma = 0; for (let i = 0; i < N; i++) soma += somaCanaisPot[i];
+    const fora = Math.max(0, energiaTotal - soma * DT / 3600);
+    partes.push({ tipo: "fora", energia: fora });
+    partes.push({ tipo: "resto", energia: totalOutros - partes.reduce((a, p) => a + p.energia, 0) });
+    outros = { canais: canais.filter(c => c.energia >= 0.005 || c.pico >= 0.5), partes };
+  }
 
   // ---- resumo
   let vIni = NaN, vFim = NaN, vMin = Infinity, iVMin = 0, picoI = 0, iPico = 0, somaIhab = 0, nHab = 0, ah = 0;
@@ -561,8 +654,8 @@ function analisar(log, nomeArquivo) {
   }
 
   return { nomeArquivo, mapa, N, tempo, zero, inicio, fim, modo, hab, tensao, total, pdhOk, brownout, motores,
-    energiaTotal, porMec, vIni, vFim, vMin: isFinite(vMin) ? vMin : NaN, iVMin, picoI, iPico,
-    mediaHab: nHab ? somaIhab / nHab : 0, tempoHab: nHab * DT, ah, alertas, fixos };
+    energiaTotal, energiaHab, energiaDes, porMec, porMecHab, porMecDes, outros, vIni, vFim, vMin: isFinite(vMin) ? vMin : NaN, iVMin, picoI, iPico,
+    mediaHab: nHab ? somaIhab / nHab : 0, tempoHab: nHab * DT, tempoDes: (N - nHab) * DT, ah, alertas, fixos };
 }
 
 // =====================================================================
@@ -898,6 +991,60 @@ function legenda(el, grafico) {
 // Montagem do relatório
 // =====================================================================
 let R = null, gGeral = null, gMec = null;
+
+// nomes dos canais do PDH. Padrão: o que a equipe já sabe (diagrama de força do Tetris).
+// O que for digitado na tabela fica salvo no navegador e vale mais que o padrão.
+const NOMES_CANAIS_PADRAO = {
+  10: "Mini Power Module (CANcoders + Pigeon)",
+  20: "VRM (rádio + Limelight 3)",
+};
+function nomesCanais() {
+  try { return JSON.parse(localStorage.getItem("pdhNomes") || "{}") || {}; } catch (e) { return {}; }
+}
+function salvarNomeCanal(c, nome) {
+  const n = nomesCanais();
+  if (nome.trim()) n[c] = nome.trim(); else delete n[c];
+  try { localStorage.setItem("pdhNomes", JSON.stringify(n)); } catch (e) {}
+}
+const nomeCanal = c => nomesCanais()[c] || NOMES_CANAIS_PADRAO[c] || `Canal ${c}`;
+
+function montarOutros() {
+  const card = document.getElementById("cardOutros");
+  card.classList.toggle("hidden", !R.outros);
+  if (!R.outros) return;
+  desenharPartesOutros();
+  const nomes = nomesCanais();
+  const linhas = R.outros.canais.map(c =>
+    `<tr><td class="n">${c.canal}</td>` +
+    `<td><input data-canal="${c.canal}" list="sugestoesCanais" value="${esc(nomes[c.canal] || "")}" placeholder="${esc(NOMES_CANAIS_PADRAO[c.canal] || "ex.: roboRIO, Elevador E")}"></td>` +
+    `<td>${c.sempreLigado ? `<span class="tag-sempre">sempre ligado</span>` : ""}</td>` +
+    `<td class="n">${fmt(c.mediaHab, 2)}</td><td class="n">${fmt(c.mediaDes, 2)}</td><td class="n">${fmt(c.pico, 1)}</td>` +
+    `<td class="n">${fmt(c.energiaHab, 2)}</td><td class="n">${fmt(c.energiaDes, 2)}</td></tr>`).join("");
+  // sugestões: as cargas do diagrama de força (fora os motores) e os motores do mapa
+  const sugestoes = ["roboRIO", ...Object.values(NOMES_CANAIS_PADRAO),
+    ...R.motores.map(m => `${m.nome} (CAN ${m.id})`)];
+  document.getElementById("sugestoesCanais").innerHTML = sugestoes.map(n => `<option value="${esc(n)}"></option>`).join("");
+  const tab = document.getElementById("tabCanais");
+  tab.innerHTML = `<thead><tr><th class="n">Canal</th><th>Nome</th><th></th>` +
+    `<th class="n">Média hab. (A)</th><th class="n">Média desab. (A)</th><th class="n">Pico (A)</th>` +
+    `<th class="n">Energia hab. (Wh)</th><th class="n">Energia desab. (Wh)</th></tr></thead><tbody>${linhas}</tbody>`;
+  tab.querySelectorAll("input[data-canal]").forEach(inp => inp.onchange = () => {
+    salvarNomeCanal(+inp.dataset.canal, inp.value);
+    desenharPartesOutros();
+  });
+}
+function desenharPartesOutros() {
+  const partes = R.outros.partes;
+  const total = R.porMec.get("Outros") || 0;
+  const maxE = Math.max(...partes.map(p => p.energia), 1e-9);
+  const rotulo = p => p.tipo === "canal" ? `${nomeCanal(p.canal)} <small>(canal ${p.canal}, sempre ligado)</small>`
+    : p.tipo === "fora" ? "PDH e o que não passa pelos canais"
+    : "Diferença nos canais dos motores <small>(fiação, controladores, medição)</small>";
+  document.getElementById("partesOutros").innerHTML = partes.map(p =>
+    `<div>${rotulo(p)}</div><div class="track"><div class="fill" style="width:${(Math.max(0, p.energia) / maxE * 100).toFixed(1)}%"></div></div>` +
+    `<div class="num"><b>${total > 0 ? fmt(p.energia / total * 100, 0) : "—"}%</b> · ${fmt(p.energia, 2)} Wh</div>`).join("");
+}
+
 function montar(r) {
   R = r;
   vista.ouvintes = [];
@@ -913,9 +1060,11 @@ function montar(r) {
   document.getElementById("kpis").innerHTML = [
     kpi(mmss(R.fim - R.inicio), "duração do log"),
     kpi(mmss(R.tempoHab), "tempo habilitado"),
+    kpi(mmss(R.tempoDes), "tempo desabilitado"),
     kpi(`${fmt(R.vIni, 1)} → ${fmt(R.vFim, 1)} V`, "bateria início → fim"),
     kpi(`${fmt(R.vMin, 1)} V`, `tensão mínima (em ${mmss(R.tempo[R.iVMin] - R.zero)})`),
     kpi(`${fmt(R.energiaTotal, 1)} Wh`, "energia total" + (R.pdhOk ? "" : " (só motores)")),
+    kpi(`${fmt(R.energiaHab, 1)} · ${fmt(R.energiaDes, 1)} Wh`, "energia habilitado · desabilitado"),
     kpi(`${fmt(R.ah * 1000, 0)} mAh`, "carga tirada da bateria"),
     kpi(`${fmt(R.mediaHab, 0)} A`, "corrente média habilitado"),
     kpi(`${fmt(R.picoI, 0)} A`, `pico (em ${mmss(R.tempo[R.iPico] - R.zero)})`),
@@ -929,9 +1078,15 @@ function montar(r) {
   const mecs = [...R.porMec.entries()].sort((a, b) => (a[0] === "Outros") - (b[0] === "Outros") || b[1] - a[1]);
   const soma = mecs.reduce((s, e) => s + e[1], 0) || 1;
   const maxE = Math.max(...mecs.map(e => e[1]), 1e-9);
-  document.getElementById("barras").innerHTML = mecs.map(([k, v]) =>
-    `<div>${esc(k)}</div><div class="track"><div class="fill" style="width:${(v / maxE * 100).toFixed(1)}%"></div></div>` +
-    `<div class="num"><b>${fmt(v / soma * 100, 0)}%</b> · ${fmt(v, 1)} Wh</div>`).join("");
+  document.getElementById("barras").innerHTML = mecs.map(([k, v]) => {
+    const h = R.porMecHab.get(k) || 0, d = R.porMecDes.get(k) || 0;
+    const des = d >= 0.005 ? ` <small>(${fmt(d, 2)} desab.)</small>` : "";
+    return `<div>${esc(k)}</div><div class="track">` +
+      `<div class="fill hab" style="width:${(h / maxE * 100).toFixed(1)}%"></div>` +
+      (d > 0 ? `<div class="fill des" style="width:${(d / maxE * 100).toFixed(1)}%"></div>` : "") + `</div>` +
+      `<div class="num"><b>${fmt(v / soma * 100, 0)}%</b> · ${fmt(v, 1)} Wh${des}</div>`;
+  }).join("");
+  montarOutros();
 
   const al = document.getElementById("alertas");
   if (!R.alertas.length) al.innerHTML = `<p class="vazio">Nenhum alerta nesta sessão.</p>`;

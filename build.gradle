@@ -104,4 +104,7 @@ wpi.java.configureTestTasks(test)
 // Configure string concat to always inline compile
 tasks.withType(JavaCompile) {
     options.compilerArgs.add '-XDstringConcat=inline'
+    // Os .java estao em UTF-8. Sem isto, no Windows o javac le como Windows-1252
+    // e textos com acento ("Tração", "Pivô") chegam estragados no robo e nos logs.
+    options.encoding = 'UTF-8'
 }
