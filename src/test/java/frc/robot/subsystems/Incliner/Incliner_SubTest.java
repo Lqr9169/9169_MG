@@ -18,6 +18,7 @@ class Incliner_SubTest {
         double motor = 0;     // encoder interno do NEO
         double volts = Double.NaN;
         Double sincronizado = null;
+        boolean sincronizacaoFunciona = true;   // falso = SparkMax fora do CAN
 
         @Override public void updateInputs(InclinerIOInputs in) {
             in.encoderConectado = conectado;
@@ -25,7 +26,10 @@ class Incliner_SubTest {
             in.anguloMotorGraus = motor;
         }
         @Override public void setTensao(double v) { volts = v; }
-        @Override public void sincronizarEncoderMotor(double graus) { sincronizado = graus; motor = graus; }
+        @Override public void sincronizarEncoderMotor(double graus) {
+            sincronizado = graus;
+            if (sincronizacaoFunciona) motor = graus;
+        }
     }
 
     private IOFalsa io;
@@ -82,17 +86,72 @@ class Incliner_SubTest {
     }
 
     @Test
-    void semEncoderOsMotoresParam() {
+    void semThroughBoreUsaOEncoderDoMotorEContinuaSegurando() {
         io.bruto = 30;
-        sub.periodic();
+        sub.periodic();            // desabilitado: acerta o encoder do motor
+        sub.periodic();            // e confere que os dois concordam
         habilitar(true);
         sub.setObjetivo(70);
         sub.periodic();
-        assertTrue(io.volts > 0, "andando: " + io.volts);
         io.conectado = false;
+        io.motor = 50;             // a torre continua andando, só o NEO vê
         sub.periodic();
+        assertEquals(Incliner_Sub.FonteAngulo.ENCODER_MOTOR, sub.getFonteAngulo());
+        assertEquals(50, sub.getAnguloGraus(), 1e-9);
+        assertTrue(io.volts != 0, "continua controlando: " + io.volts);
+        io.motor = 69;
+        for (int i = 0; i < 100; i++) sub.periodic();
+        assertTrue(sub.noObjetivo(), "o comando ainda termina");
+    }
+
+    @Test
+    void semThroughBoreDeitadaOLimiteDaFrenteContinuaValendo() {
+        io.bruto = 79;
+        sub.periodic(); sub.periodic();
+        habilitar(true);
+        sub.setObjetivo(ANGULO_MAX_GRAUS);
+        io.conectado = false;
+        io.motor = 81;
+        for (int i = 0; i < 50; i++) {
+            sub.periodic();
+            assertTrue(io.volts <= 0, "empurrou além do limite: " + io.volts);
+        }
+    }
+
+    @Test
+    void semNenhumSensorOsMotoresParam() {
+        io.conectado = false;      // o Through Bore nunca respondeu desde que ligou
+        habilitar(true);
+        sub.setObjetivo(70);
+        sub.periodic();
+        assertEquals(Incliner_Sub.FonteAngulo.NENHUMA, sub.getFonteAngulo());
         assertEquals(0, io.volts, 1e-9);
         assertFalse(sub.noObjetivo());
+    }
+
+    @Test
+    void encoderDoMotorQueNuncaConcordouNaoServeDeReserva() {
+        io.sincronizacaoFunciona = false;   // SparkMax não aceita o acerto
+        io.bruto = 30; io.motor = 0;
+        sub.periodic(); sub.periodic();
+        habilitar(true);
+        sub.setObjetivo(70);
+        io.conectado = false;
+        sub.periodic();
+        assertEquals(Incliner_Sub.FonteAngulo.NENHUMA, sub.getFonteAngulo());
+        assertEquals(0, io.volts, 1e-9);
+    }
+
+    @Test
+    void throughBoreVoltaEOControleVoltaParaEle() {
+        io.bruto = 30;
+        sub.periodic(); sub.periodic();
+        io.conectado = false;
+        sub.periodic();
+        assertEquals(Incliner_Sub.FonteAngulo.ENCODER_MOTOR, sub.getFonteAngulo());
+        io.conectado = true;
+        sub.periodic();
+        assertEquals(Incliner_Sub.FonteAngulo.THROUGH_BORE, sub.getFonteAngulo());
     }
 
     @Test

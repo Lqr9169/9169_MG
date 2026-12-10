@@ -15,6 +15,7 @@ class InclinerMalhaFechadaTest {
     private InclinerIOSpark io;
     private InclinerSimulation fisica;
     private Incliner_Sub sub;
+    private DutyCycleEncoderSim throughBore;
     private double altura = 0;
 
     @BeforeEach
@@ -22,7 +23,8 @@ class InclinerMalhaFechadaTest {
         SimTestUtil.iniciarHal();
         SimTestUtil.desabilitar();
         io = new InclinerIOSpark(SimTestUtil.novoIdCan(), SimTestUtil.novoIdCan(), 5);
-        fisica = new InclinerSimulation(io.lider(), new DutyCycleEncoderSim(io.encoder()));
+        throughBore = new DutyCycleEncoderSim(io.encoder());
+        fisica = new InclinerSimulation(io.lider(), throughBore);
         sub = new Incliner_Sub(io, () -> altura);
     }
 
@@ -81,5 +83,23 @@ class InclinerMalhaFechadaTest {
         }
         assertTrue(maior < InclinerConstants.VELOCIDADE_MAX * 1.2, "velocidade " + maior);
         assertEquals(70, fisica.getAnguloGraus(), 2.0);
+    }
+
+    @Test
+    void throughBoreCaiComATorreDeitadaECarroEmCimaEElaNaoDespenca() {
+        SimTestUtil.rodar(this::passo, 0.2);
+        SimTestUtil.habilitar(true);
+        sub.setObjetivo(80);
+        SimTestUtil.rodar(this::passo, 3.0);
+        altura = 0.34;
+        throughBore.setConnected(false);
+        SimTestUtil.rodar(this::passo, 5.0);
+        assertEquals(Incliner_Sub.FonteAngulo.ENCODER_MOTOR, sub.getFonteAngulo());
+        assertEquals(80, fisica.getAnguloGraus(), 2.0);
+
+        // sem o Through Bore o comando para a vertical ainda funciona
+        sub.setObjetivo(0);
+        SimTestUtil.rodar(this::passo, 3.0);
+        assertEquals(0, fisica.getAnguloGraus(), 2.0);
     }
 }

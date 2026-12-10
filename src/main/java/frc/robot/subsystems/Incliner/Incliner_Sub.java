@@ -26,7 +26,9 @@ import org.littletonrobotics.junction.Logger;
  *    peso da torre + carro + garra (do CAD), que muda com o ângulo e com a altura do carro.
  *
  * Proteções:
- * - Through Bore desconectado → motores parados (sem sensor não há como saber onde está);
+ * - Through Bore desconectado → passa a usar o encoder interno do NEO (que o Through Bore vinha
+ *   acertando) e continua segurando a torre; se esse também não for confiável, motores parados.
+ *   Importante porque não há batente nem em pé nem deitada;
  * - robô desabilitado → o objetivo vira o ângulo atual (ao habilitar, ele fica parado em vez de
  *   pular para o último objetivo) e o encoder interno do NEO é acertado pelo Through Bore;
  * - objetivo sempre dentro de [ANGULO_MIN, ANGULO_MAX];
@@ -43,8 +45,16 @@ public class Incliner_Sub extends SubsystemBase {
         new TrapezoidProfile.Constraints(VELOCIDADE_MAX, ACELERACAO_MAX));
     private static final DCMotor MOTORES = DCMotor.getNEO(2);
 
-    private final Alert alertaEncoder =
-        new Alert("Inclinador: Through Bore (DIO 0) desconectado — motores parados", AlertType.kError);
+    private final Alert alertaEncoder = new Alert("", AlertType.kError);
+
+    /** De onde vem o ângulo neste ciclo. */
+    public enum FonteAngulo { THROUGH_BORE, ENCODER_MOTOR, NENHUMA }
+    private FonteAngulo fonte = FonteAngulo.NENHUMA;
+    /**
+     * O encoder interno já foi conferido com o Through Bore desde que o robô ligou. Só então ele
+     * serve de reserva: antes disso pode estar em 0 com a torre em qualquer lugar.
+     */
+    private boolean encoderMotorConfiavel = false;
 
     private double angulo = Constants.Ang_Default;
     private double objetivo = Constants.Ang_Default;
@@ -72,12 +82,14 @@ public class Incliner_Sub extends SubsystemBase {
 
     public boolean isEncoderConectado() { return inputs.encoderConectado; }
 
+    public FonteAngulo getFonteAngulo() { return fonte; }
+
     /** Onde o perfil está agora (o "objetivo do momento"), em graus. */
     public double getPerfilGraus() { return pid.getSetpoint().position; }
 
-    /** Chegou no objetivo (dentro da tolerância) e com o sensor funcionando. */
+    /** Chegou no objetivo (dentro da tolerância) e com algum sensor funcionando. */
     public boolean noObjetivo() {
-        return inputs.encoderConectado && Math.abs(objetivo - angulo) < TOLERANCIA_GRAUS;
+        return fonte != FonteAngulo.NENHUMA && Math.abs(objetivo - angulo) < TOLERANCIA_GRAUS;
     }
 
     /** Tensão que segura o peso parado neste ângulo (positivo = empurra para a frente). */
@@ -92,26 +104,43 @@ public class Incliner_Sub extends SubsystemBase {
         Logger.processInputs("Incliner", inputs);
 
         double altura = alturaElevadorM.getAsDouble();
-        alertaEncoder.set(!inputs.encoderConectado);
+        boolean desabilitado = DriverStation.isDisabled();
+
+        // ---- de onde vem o ângulo ----
+        if (inputs.encoderConectado) {
+            fonte = FonteAngulo.THROUGH_BORE;
+            angulo = anguloComSinal(inputs.anguloBrutoGraus);
+            // O encoder interno do NEO é a referência dos soft limits do SparkMax e a reserva do
+            // Through Bore. Desabilitado (parado) acerta qualquer diferença; habilitado só uma grande
+            // (ex.: o roboRIO reiniciou e voltou já habilitado), porque andando os dois sensores
+            // diferem um pouco pelo atraso das leituras.
+            double tolerancia = desabilitado ? 0.5 : 3.0;
+            if (Math.abs(inputs.anguloMotorGraus - angulo) > tolerancia) {
+                io.sincronizarEncoderMotor(angulo);
+                encoderMotorConfiavel = false;  // só volta a valer quando os dois concordarem
+            } else {
+                encoderMotorConfiavel = true;   // os dois sensores concordam
+            }
+        } else if (encoderMotorConfiavel) {
+            fonte = FonteAngulo.ENCODER_MOTOR;
+            angulo = inputs.anguloMotorGraus;
+        } else {
+            fonte = FonteAngulo.NENHUMA;
+        }
+        alertaEncoder.setText(fonte == FonteAngulo.ENCODER_MOTOR
+            ? "Inclinador: Through Bore (DIO 0) desconectado — usando o encoder do NEO"
+            : "Inclinador: sem sensor de ângulo — motores parados");
+        alertaEncoder.set(fonte != FonteAngulo.THROUGH_BORE);
 
         double pidVolts = 0, ffVolts = 0, volts = 0;
         String estado;
 
-        if (!inputs.encoderConectado) {
-            // Sem o Through Bore o ângulo é desconhecido: melhor parado (freio) do que no escuro.
-            estado = "SemEncoder";
+        if (fonte == FonteAngulo.NENHUMA) {
+            // Sem nenhum sensor o ângulo é desconhecido: melhor parado (freio) do que no escuro.
+            estado = "SemSensor";
             controleParado = true;
         } else {
-            angulo = anguloComSinal(inputs.anguloBrutoGraus);
-
-            // O encoder interno do NEO é a referência dos soft limits do SparkMax. Se ele estiver
-            // errado, o soft limit trava o braço no lugar errado. Desabilitado (parado) acerta qualquer
-            // diferença; habilitado só uma grande (ex.: o roboRIO reiniciou e voltou já habilitado),
-            // porque andando os dois sensores diferem um pouco pelo atraso das leituras.
-            double tolerancia = DriverStation.isDisabled() ? 0.5 : 3.0;
-            if (Math.abs(inputs.anguloMotorGraus - angulo) > tolerancia) io.sincronizarEncoderMotor(angulo);
-
-            if (DriverStation.isDisabled()) {
+            if (desabilitado) {
                 estado = "Desabilitado";
                 objetivo = MathUtil.clamp(angulo, ANGULO_MIN_GRAUS, ANGULO_MAX_GRAUS);
                 controleParado = true;
@@ -147,5 +176,7 @@ public class Incliner_Sub extends SubsystemBase {
         Logger.recordOutput("Incliner/TensaoFF", ffVolts);
         Logger.recordOutput("Incliner/TensaoPedida", volts);
         Logger.recordOutput("Incliner/Estado", estado);
+        Logger.recordOutput("Incliner/FonteAngulo", fonte.name());
+        Logger.recordOutput("Incliner/EncoderMotorConfiavel", encoderMotorConfiavel);
     }
 }
