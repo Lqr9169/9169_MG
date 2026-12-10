@@ -295,6 +295,14 @@ function consertarTexto(s) {
   try { return utf8Estrito.decode(b); } catch (e) { return s; }
 }
 
+// O AdvantageKit grava as saídas do código em /RealOutputs/... (no replay, /ReplayOutputs/...).
+// Tirando o prefixo, o log novo (akit_*.wpilog) e o antigo (FRC_*.wpilog) têm os mesmos nomes.
+const semPrefixoAkit = nome => nome.replace(/^\/(Real|Replay)Outputs\//, "");
+// Hora real (µs desde 1970): "systemTime" no DataLogManager, "/SystemStats/EpochTimeMicros" no AdvantageKit.
+// Antes da Driver Station conectar o roboRIO não sabe a hora: valores antes de 2020 são ignorados.
+const NOMES_HORA = new Set(["systemTime", "/SystemStats/EpochTimeMicros"]);
+const HORA_MIN_US = 1.577e15;
+
 function lerWpilog(buf) {
   const dv = new DataView(buf);
   const u8 = new Uint8Array(buf);
@@ -320,7 +328,7 @@ function lerWpilog(buf) {
         const eid = dv.getUint32(p + 1, true);
         let q = p + 5;
         const nl = dv.getUint32(q, true); q += 4;
-        const nome = txt.decode(u8.subarray(q, q + nl)); q += nl;
+        const nome = semPrefixoAkit(txt.decode(u8.subarray(q, q + nl))); q += nl;
         const tlen = dv.getUint32(q, true); q += 4;
         const tipo = txt.decode(u8.subarray(q, q + tlen));
         entradas.set(eid, { nome, tipo });
@@ -331,8 +339,9 @@ function lerWpilog(buf) {
       if (e) {
         if (ts < tMin) tMin = ts;
         if (ts > tMax) tMax = ts;
-        if (systemTime === null && e.nome === "systemTime" && e.tipo === "int64" && tam === 8) {
-          systemTime = Number(dv.getBigInt64(p, true)) / 1e6;   // µs → s desde 1970
+        if (systemTime === null && NOMES_HORA.has(e.nome) && e.tipo === "int64" && tam === 8) {
+          const us = Number(dv.getBigInt64(p, true));
+          if (us > HORA_MIN_US) systemTime = us / 1e6;   // µs → s desde 1970
         }
         const d = dados.get(e.nome);
         if (d) {
@@ -1148,6 +1157,8 @@ function nomeSessao(nomeArquivo, systemTime) {
   let data = systemTime ? new Date(systemTime * 1000) : null;
   const md = /FRC_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/.exec(nomeArquivo);
   if (!data && md) data = new Date(Date.UTC(+md[1], md[2] - 1, +md[3], +md[4], +md[5], +md[6]));
+  const ma = /akit_(\d{2})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})/.exec(nomeArquivo);   // AdvantageKit
+  if (!data && ma) data = new Date(Date.UTC(2000 + +ma[1], ma[2] - 1, +ma[3], +ma[4], +ma[5], +ma[6]));
   const mp = /_([qpe])(\d+)(?=[_.])/i.exec(nomeArquivo);
   let nome;
   if (mp) nome = ({ q: "Q", p: "Treino ", e: "Elim. " })[mp[1].toLowerCase()] + mp[2];
