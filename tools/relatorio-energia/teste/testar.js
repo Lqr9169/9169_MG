@@ -256,6 +256,73 @@ teste("comparação: abrir sessão e voltar", async () => {
 });
 
 // =====================================================================
+// Habilitado × desabilitado e detalhe de "Outros"
+// =====================================================================
+// No exemplo: 17 s desabilitado (10 + 2 + 5), 150 s habilitado; o canal 23 do PDH puxa 3,2 A sempre.
+async function energiaExemplo() {
+  const page = await abrirPagina();
+  const r = await lerNaPagina(page, EXEMPLO,
+    `(() => { const R = analisar(lerWpilog(buf), "exemplo.wpilog");
+       const somaMec = m => [...m.values()].reduce((a, b) => a + b, 0);
+       const motoresDes = [...R.porMecDes.entries()].filter(e => e[0] !== "Outros").reduce((a, e) => a + e[1], 0);
+       return { tempoHab: R.tempoHab, tempoDes: R.tempoDes, total: R.energiaTotal, hab: R.energiaHab, des: R.energiaDes,
+                somaHab: somaMec(R.porMecHab), somaDes: somaMec(R.porMecDes), motoresDes,
+                outros: R.porMec.get("Outros"), outrosDes: R.porMecDes.get("Outros"),
+                detalhe: R.outros }; })()`);
+  await page.close();
+  return r;
+}
+let EN = null;
+const en = async () => (EN ||= await energiaExemplo());
+const perto = (v, alvo, tol, nome) => certo(typeof v === "number" && Math.abs(v - alvo) <= tol, `${nome} = ${v}, esperado ${alvo} ± ${tol}`);
+
+teste("tempo e energia separados em habilitado e desabilitado", async () => {
+  const e = await en();
+  perto(e.tempoDes, 17, 0.5, "tempoDes (s)");
+  perto(e.tempoHab, 150, 0.5, "tempoHab (s)");
+  perto(e.hab + e.des, e.total, 1e-6, "hab + des");
+  perto(e.somaHab, e.hab, 1e-6, "soma dos mecanismos habilitado");
+  perto(e.somaDes, e.des, 1e-6, "soma dos mecanismos desabilitado");
+  certo(e.motoresDes < 0.01, "motores gastando desabilitado: " + e.motoresDes);
+  // desabilitado só o canal 23: 3,2 A × ~12,5 V × 17 s
+  perto(e.outrosDes, 3.2 * 12.5 * 17 / 3600, 0.03, "Outros desabilitado (Wh)");
+});
+teste("Outros: canal sempre ligado aparece com a energia dele", async () => {
+  const { detalhe, outros } = await en();
+  const c23 = detalhe.canais.find(c => c.canal === 23);
+  certo(c23 && c23.sempreLigado, "canal 23 não marcado como sempre ligado: " + JSON.stringify(c23));
+  perto(c23.mediaDes, 3.2, 0.05, "canal 23 média desabilitado (A)");
+  certo(!detalhe.canais.some(c => c.sempreLigado && c.canal !== 23), "outro canal marcado como sempre ligado");
+  const partes = detalhe.partes.reduce((a, p) => a + p.energia, 0);
+  perto(partes, outros, 1e-6, "soma das partes de Outros");
+  const p23 = detalhe.partes.find(p => p.canal === 23);
+  certo(p23 && p23.energia > 0.8 * outros, `canal 23 = ${p23 && p23.energia} de ${outros} Wh`);
+});
+teste("Outros: card com canais, nome salvo no navegador", async () => {
+  const page = await abrirPagina();
+  await page.evaluate(() => { try { localStorage.removeItem("pdhNomes"); } catch (e) {} });
+  await page.setInputFiles("#arquivo", EXEMPLO);
+  await page.waitForSelector("#relatorio:not(.hidden)", { timeout: 15000 });
+  certo(await page.isVisible("#cardOutros"), "#cardOutros não aparece");
+  certo(await page.$$eval("#barras .fill.des", els => els.length) > 0, "barras sem a parte desabilitado");
+  const kpis = await page.textContent("#kpis");
+  certo(/tempo desabilitado/.test(kpis), "falta o KPI tempo desabilitado: " + kpis);
+  const sugestoes = await page.$$eval("#sugestoesCanais option", os => os.map(o => o.value));
+  for (const n of ["roboRIO", "VRM (rádio + Limelight)", "Mini Power Module (CANcoders + Pigeon)"])
+    certo(sugestoes.includes(n), "falta a sugestão " + n + ": " + sugestoes.join(", "));
+  certo(sugestoes.some(n => n.includes("CAN 19")), "faltam os motores nas sugestões: " + sugestoes.join(", "));
+  await page.fill("#tabCanais input[data-canal='23']", "roboRIO + rádio");
+  await page.dispatchEvent("#tabCanais input[data-canal='23']", "change");
+  certo(/roboRIO \+ rádio/.test(await page.textContent("#partesOutros")), "nome não apareceu no detalhe");
+  await page.reload();
+  await page.setInputFiles("#arquivo", EXEMPLO);
+  await page.waitForSelector("#relatorio:not(.hidden)", { timeout: 15000 });
+  certo(await page.inputValue("#tabCanais input[data-canal='23']") === "roboRIO + rádio", "nome não ficou salvo");
+  certo(page.erros.length === 0, page.erros.join(" | "));
+  await page.close();
+});
+
+// =====================================================================
 async function main() {
   execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), EXEMPLO]);
   execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), "--sessoes", "8", "--pasta", SESSOES]);
