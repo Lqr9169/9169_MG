@@ -992,7 +992,12 @@ function legenda(el, grafico) {
 // =====================================================================
 let R = null, gGeral = null, gMec = null;
 
-// nomes dos canais do PDH: ficam salvos no navegador (valem para todas as sessões)
+// nomes dos canais do PDH. Padrão: o que a equipe já sabe (diagrama de força do Tetris).
+// O que for digitado na tabela fica salvo no navegador e vale mais que o padrão.
+const NOMES_CANAIS_PADRAO = {
+  10: "Mini Power Module (CANcoders + Pigeon)",
+  20: "VRM (rádio + Limelight 3)",
+};
 function nomesCanais() {
   try { return JSON.parse(localStorage.getItem("pdhNomes") || "{}") || {}; } catch (e) { return {}; }
 }
@@ -1001,7 +1006,7 @@ function salvarNomeCanal(c, nome) {
   if (nome.trim()) n[c] = nome.trim(); else delete n[c];
   try { localStorage.setItem("pdhNomes", JSON.stringify(n)); } catch (e) {}
 }
-const nomeCanal = c => nomesCanais()[c] || `Canal ${c}`;
+const nomeCanal = c => nomesCanais()[c] || NOMES_CANAIS_PADRAO[c] || `Canal ${c}`;
 
 function montarOutros() {
   const card = document.getElementById("cardOutros");
@@ -1011,12 +1016,12 @@ function montarOutros() {
   const nomes = nomesCanais();
   const linhas = R.outros.canais.map(c =>
     `<tr><td class="n">${c.canal}</td>` +
-    `<td><input data-canal="${c.canal}" list="sugestoesCanais" value="${esc(nomes[c.canal] || "")}" placeholder="ex.: roboRIO, rádio, Elevador E"></td>` +
+    `<td><input data-canal="${c.canal}" list="sugestoesCanais" value="${esc(nomes[c.canal] || "")}" placeholder="${esc(NOMES_CANAIS_PADRAO[c.canal] || "ex.: roboRIO, Elevador E")}"></td>` +
     `<td>${c.sempreLigado ? `<span class="tag-sempre">sempre ligado</span>` : ""}</td>` +
     `<td class="n">${fmt(c.mediaHab, 2)}</td><td class="n">${fmt(c.mediaDes, 2)}</td><td class="n">${fmt(c.pico, 1)}</td>` +
     `<td class="n">${fmt(c.energiaHab, 2)}</td><td class="n">${fmt(c.energiaDes, 2)}</td></tr>`).join("");
   // sugestões: as cargas do diagrama de força (fora os motores) e os motores do mapa
-  const sugestoes = ["roboRIO", "VRM (rádio + Limelight)", "Mini Power Module (CANcoders + Pigeon)",
+  const sugestoes = ["roboRIO", ...Object.values(NOMES_CANAIS_PADRAO),
     ...R.motores.map(m => `${m.nome} (CAN ${m.id})`)];
   document.getElementById("sugestoesCanais").innerHTML = sugestoes.map(n => `<option value="${esc(n)}"></option>`).join("");
   const tab = document.getElementById("tabCanais");
