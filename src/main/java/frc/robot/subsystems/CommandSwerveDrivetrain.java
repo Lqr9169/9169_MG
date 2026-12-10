@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.Utils;
+import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
@@ -28,6 +29,7 @@ import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.LimelightHelpers;
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
+import org.littletonrobotics.junction.Logger;
 
 /**
  * Class that extends the Phoenix 6 SwerveDrivetrain class and implements
@@ -264,9 +266,22 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
             });
         }
         UpdateMT2();
+        registrarEstado();
+    }
 
-       
-       
+    /**
+     * Grava o estado do swerve no log do AdvantageKit (aba Swerve e 3D Field do AdvantageScope).
+     * Fica aqui, na thread principal, e não no Telemetry: o Telemetry roda na thread de
+     * odometria da CTRE, e o Logger só pode ser chamado na thread principal.
+     */
+    private void registrarEstado() {
+        SwerveDriveState estado = getState();
+        Logger.recordOutput("Drive/Pose", estado.Pose);
+        Logger.recordOutput("Drive/Velocidades", estado.Speeds);
+        Logger.recordOutput("Drive/Modulos/Medido", estado.ModuleStates);
+        Logger.recordOutput("Drive/Modulos/Pedido", estado.ModuleTargets);
+        Logger.recordOutput("Drive/OdometriaHz", estado.OdometryPeriod > 0 ? 1.0 / estado.OdometryPeriod : 0.0);
+        Logger.recordOutput("Drive/FalhasDaq", estado.FailedDaqs);
     }
 
     private void startSimThread() {
@@ -325,9 +340,14 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         getState().Pose.getRotation().getDegrees(),0,0,0,0,0);
 
         mt2 = LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2("limelight-tras");
-           if (mt2 != null && mt2.tagCount >= 2) {
+           boolean aceita = mt2 != null && mt2.tagCount >= 2;
+           if (aceita) {
               addVisionMeasurement(mt2.pose, mt2.timestampSeconds);
-       }   
+       }
+        // Visão no log: quantas tags, a pose que a câmera viu e se foi usada.
+        Logger.recordOutput("Visao/Tras/Tags", mt2 == null ? 0 : mt2.tagCount);
+        Logger.recordOutput("Visao/Tras/Aceita", aceita);
+        if (mt2 != null) Logger.recordOutput("Visao/Tras/Pose", mt2.pose);
     }
 
     public void configurePathPlanner(){

@@ -9,6 +9,7 @@ import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.filter.SlewRateLimiter;
 import edu.wpi.first.wpilibj.DigitalInput;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import org.littletonrobotics.junction.Logger;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
 
@@ -71,7 +72,10 @@ public class Elevator_Sub extends SubsystemBase{
         
         Elevator_SPKE.set(output);
 
+        // Elastic lê o SmartDashboard; o Logger grava o mesmo valor no log da partida.
         SmartDashboard.putBoolean("Robot/Elevator/LimitSwitch", signal);
+        Logger.recordOutput("Robot/Elevator/LimitSwitch", signal);
         SmartDashboard.putNumber("Robot/Elevator/Position", Elevator_position);
+        Logger.recordOutput("Robot/Elevator/Position", Elevator_position);
     }
 }

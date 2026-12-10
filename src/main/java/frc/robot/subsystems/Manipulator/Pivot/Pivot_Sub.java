@@ -8,6 +8,7 @@ import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.filter.SlewRateLimiter;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import org.littletonrobotics.junction.Logger;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.RobotContainer;
 
@@ -106,44 +107,55 @@ public class Pivot_Sub extends SubsystemBase{
         Pivot2.set(outputB);
         
 
+        // Elastic lê o SmartDashboard; o Logger grava o mesmo valor no log da partida.
         SmartDashboard.putNumber(
             "Robot/Pivot/EncoderA", Pivot_position1
         );
+        Logger.recordOutput("Robot/Pivot/EncoderA", Pivot_position1);
 
         SmartDashboard.putNumber(
             "Robot/Pivot/EncoderB", Pivot_position2
         );
+        Logger.recordOutput("Robot/Pivot/EncoderB", Pivot_position2);
 
         SmartDashboard.putNumber(
             "Robot/Pivot/Angle_A", Angle_A
         );
+        Logger.recordOutput("Robot/Pivot/Angle_A", Angle_A);
 
         SmartDashboard.putNumber(
             "Robot/Pivot/Angle_B", Angle_B
         );
+        Logger.recordOutput("Robot/Pivot/Angle_B", Angle_B);
 
         SmartDashboard.putNumber(
             "Robot/Pivot/RotacaoAtual", rotAtual
         );
+        Logger.recordOutput("Robot/Pivot/RotacaoAtual", rotAtual);
 
         SmartDashboard.putNumber(
             "Robot/Pivot/InclinacaoAtual", incAtual
         );
+        Logger.recordOutput("Robot/Pivot/InclinacaoAtual", incAtual);
 
         SmartDashboard.putNumber(
             "Robot/Pivot/OutputRotacao", outputRot
         );
+        Logger.recordOutput("Robot/Pivot/OutputRotacao", outputRot);
 
         SmartDashboard.putNumber(
             "Robot/Pivot/OutputInclinacao", outputInc
         );
+        Logger.recordOutput("Robot/Pivot/OutputInclinacao", outputInc);
 
         SmartDashboard.putNumber(
             "Robot/Pivot/OutputA", outputA
         );
+        Logger.recordOutput("Robot/Pivot/OutputA", outputA);
 
         SmartDashboard.putNumber(
             "Robot/Pivot/OutputB", outputB
         );
+        Logger.recordOutput("Robot/Pivot/OutputB", outputB);
     }
 }

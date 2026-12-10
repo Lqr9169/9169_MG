@@ -9,9 +9,8 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
+import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
@@ -66,7 +65,9 @@ public class RobotContainer {
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
 
-    private final SendableChooser<Command> autoChooser;
+    // Versão do AdvantageKit: aparece no Elastic no mesmo lugar (SmartDashboard/Autonomous)
+    // e grava no log qual autônomo foi escolhido em cada partida.
+    private final LoggedDashboardChooser<Command> autoChooser;
 
     private boolean robotCentricMode = false;
     private boolean autonomousMode = false;
@@ -96,11 +97,10 @@ public class RobotContainer {
             this.namedCommandsRegistry.registerAllAutoCommands();
 
 
-        autoChooser = AutoBuilder.buildAutoChooser();
+        autoChooser = new LoggedDashboardChooser<>("Autonomous", AutoBuilder.buildAutoChooser());
 
         configureBindings();
 
-        SmartDashboard.putData("Autonomous", autoChooser);
     }
 
     private void configureBindings() {
@@ -284,6 +284,6 @@ public class RobotContainer {
 
     public Command getAutonomousCommand() {
 
-        return autoChooser.getSelected();
+        return autoChooser.get();
     }
 }

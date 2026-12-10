@@ -6,6 +6,7 @@ import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import org.littletonrobotics.junction.Logger;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 
@@ -40,7 +41,10 @@ public class In_Out_Sub extends SubsystemBase{
         double In_Out_position = encoder.getPosition();
         volts = Manipulator_SPK.getOutputCurrent();
 
+        // Elastic lê o SmartDashboard; o Logger grava o mesmo valor no log da partida.
         SmartDashboard.putNumber("Robot/In_Out/Position", In_Out_position);
+        Logger.recordOutput("Robot/In_Out/Position", In_Out_position);
         SmartDashboard.putNumber("Robot/In_Out/Volts", volts);
+        Logger.recordOutput("Robot/In_Out/Volts", volts);
     }
 }

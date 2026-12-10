@@ -10,12 +10,6 @@ import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.revrobotics.spark.SparkMax;
 
-import edu.wpi.first.util.datalog.BooleanLogEntry;
-import edu.wpi.first.util.datalog.DataLog;
-import edu.wpi.first.util.datalog.DoubleArrayLogEntry;
-import edu.wpi.first.util.datalog.DoubleLogEntry;
-import edu.wpi.first.util.datalog.StringLogEntry;
-import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.PowerDistribution;
 import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
@@ -28,28 +22,24 @@ import frc.robot.subsystems.Elevator.ElevatorConstants;
 import frc.robot.subsystems.Incliner.InclinerConstants;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Constants;
 import frc.robot.subsystems.Manipulator.Pivot.PivotConstants;
+import org.littletonrobotics.junction.Logger;
 
 /**
- * Grava no arquivo .wpilog tudo que o Relatorio de Energia precisa
+ * Grava no log do AdvantageKit tudo que o Relatorio de Energia precisa
  * (tools/relatorio-energia/index.html).
  *
- * Todas as entradas ficam sob "Energia/". Os valores so sao gravados quando mudam,
- * para o arquivo nao crescer a toa. Chame {@link #periodic()} no robotPeriodic.
+ * Todas as entradas ficam sob "Energia/" (no arquivo: "/RealOutputs/Energia/...").
+ * O AdvantageKit so escreve no arquivo quando o valor muda; por isso os valores sao
+ * arredondados com r(): o ruido dos sensores nao gera registros novos.
+ * Chame {@link #periodic()} no robotPeriodic (thread principal: o Logger nao aceita outras).
  */
 public class EnergyLogger {
 
     private static final String P = "Energia/";
 
-    private final DataLog log;
     private final PowerDistribution pdh;
-
-    private final DoubleLogEntry tensaoBateria;
-    private final DoubleLogEntry correnteTotal;
-    private final DoubleArrayLogEntry correnteCanais;
-    private final DoubleLogEntry temperaturaPdh;
-    private final BooleanLogEntry brownout;
-    private final StringLogEntry modo;
-    private final StringLogEntry comandos;
+    /** Lista de motores em JSON; gravada em todo ciclo, mas so vai para o arquivo uma vez (nao muda). */
+    private final String mapa;
 
     private final List<MotorLog> motores = new ArrayList<>();
     private final List<BaseStatusSignal> sinaisTalon = new ArrayList<>();
@@ -62,21 +52,9 @@ public class EnergyLogger {
 
     public EnergyLogger(RobotContainer container) {
         CommandSwerveDrivetrain drivetrain = container.drivetrain;
-        // NetworkTables fica fora do log: o SmartDashboard ja tem muita coisa e encheria o roboRIO.
-        DataLogManager.logNetworkTables(false);
-        DataLogManager.start();
-        DriverStation.startDataLog(DataLogManager.getLog());
-        log = DataLogManager.getLog();
-
+        // O arquivo .wpilog agora e o do AdvantageKit (Robot.iniciarLogger). Antes aqui havia
+        // DataLogManager.start(), que criava um SEGUNDO arquivo por partida no pendrive.
         pdh = new PowerDistribution(Constants.PDH_ID, ModuleType.kRev);
-
-        tensaoBateria = new DoubleLogEntry(log, P + "Bateria/Tensao", "V");
-        correnteTotal = new DoubleLogEntry(log, P + "PDH/CorrenteTotal", "A");
-        correnteCanais = new DoubleArrayLogEntry(log, P + "PDH/Canais", "A");
-        temperaturaPdh = new DoubleLogEntry(log, P + "PDH/Temperatura", "C");
-        brownout = new BooleanLogEntry(log, P + "Brownout");
-        modo = new StringLogEntry(log, P + "Modo");
-        comandos = new StringLogEntry(log, P + "Comandos");
 
         // ---------------- Motores ----------------
         // SparkMax: limite esperado = o smartCurrentLimit do globalConfig em Robot.robotInit.
@@ -116,7 +94,7 @@ public class EnergyLogger {
             json.append(motores.get(i).json());
         }
         json.append("]}");
-        new StringLogEntry(log, P + "Mapa", "json").append(json.toString());
+        mapa = json.toString();
 
         // Comandos ativos (contexto dos alertas)
         CommandScheduler.getInstance().onCommandInitialize(c -> mudouComando(c, true));
@@ -125,18 +103,20 @@ public class EnergyLogger {
     }
 
     public void periodic() {
-        tensaoBateria.update(r(RobotController.getBatteryVoltage(), 0.01));
+        Logger.recordOutput(P + "Mapa", mapa);
+        Logger.recordOutput(P + "Bateria/Tensao", r(RobotController.getBatteryVoltage(), 0.01));
         if (Timer.getFPGATimestamp() - inicio >= ESPERA_PDH_S) {
-            correnteTotal.update(r(pdh.getTotalCurrent(), 0.1));
+            Logger.recordOutput(P + "PDH/CorrenteTotal", r(pdh.getTotalCurrent(), 0.1));
             if (ciclo++ % 10 == 0) { // canais a 5 Hz: o array de 24 valores e o que mais pesa no arquivo
                 double[] canais = pdh.getAllCurrents();
                 for (int i = 0; i < canais.length; i++) canais[i] = r(canais[i], 0.1);
-                correnteCanais.update(canais);
-                temperaturaPdh.update(r(pdh.getTemperature(), 1));
+                Logger.recordOutput(P + "PDH/Canais", canais);
+                Logger.recordOutput(P + "PDH/Temperatura", r(pdh.getTemperature(), 1));
             }
         }
-        brownout.update(RobotController.isBrownedOut());
-        modo.update(modoAtual());
+        Logger.recordOutput(P + "Brownout", RobotController.isBrownedOut());
+        Logger.recordOutput(P + "Modo", modoAtual());
+        Logger.recordOutput(P + "Comandos", String.join(", ", comandosAtivos));
 
         BaseStatusSignal.refreshAll(sinaisTalon); // nao bloqueia
         for (MotorLog m : motores) {
@@ -159,15 +139,15 @@ public class EnergyLogger {
         } else {
             comandosAtivos.remove(c.getName());
         }
-        comandos.append(String.join(", ", comandosAtivos));
+        // gravado em periodic(): o Logger guarda o estado de cada ciclo de 20 ms
     }
 
     private void adicionarSpark(SparkMax spark, int id, String nome, String mecanismo, String par) {
-        motores.add(new SparkLog(log, spark, id, nome, mecanismo, par));
+        motores.add(new SparkLog(spark, id, nome, mecanismo, par));
     }
 
     private void adicionarTalon(TalonFX talon, String nome, String mecanismo, double limite, String tipoLimite) {
-        TalonLog t = new TalonLog(log, talon, nome, mecanismo, limite, tipoLimite);
+        TalonLog t = new TalonLog(talon, nome, mecanismo, limite, tipoLimite);
         motores.add(t);
         sinaisTalon.addAll(t.rapidos());
         sinaisTalon.add(t.sTemp);
@@ -187,18 +167,23 @@ public class EnergyLogger {
     private abstract static class MotorLog {
         final int id;
         final String nome, mecanismo;
-        final DoubleLogEntry corrente, tensao, saida, temperatura, velocidade;
+        /** Prefixo das entradas deste motor: Energia/Motor/<id>/ */
+        final String base;
 
-        MotorLog(DataLog log, int id, String nome, String mecanismo) {
+        MotorLog(int id, String nome, String mecanismo) {
             this.id = id;
             this.nome = nome;
             this.mecanismo = mecanismo;
-            String base = P + "Motor/" + id + "/";
-            corrente = new DoubleLogEntry(log, base + "Corrente", "A");
-            tensao = new DoubleLogEntry(log, base + "Tensao", "V");
-            saida = new DoubleLogEntry(log, base + "Saida");
-            temperatura = new DoubleLogEntry(log, base + "Temperatura", "C");
-            velocidade = new DoubleLogEntry(log, base + "Velocidade", "RPM");
+            this.base = P + "Motor/" + id + "/";
+        }
+
+        /** Grava os 5 valores comuns (unidades: A, V, -1..1, °C, RPM). */
+        void gravarComuns(double corrente, double tensao, double saida, double temperatura, double velocidadeRpm) {
+            Logger.recordOutput(base + "Corrente", r(corrente, 0.1));
+            Logger.recordOutput(base + "Tensao", r(tensao, 0.05));
+            Logger.recordOutput(base + "Saida", r(saida, 0.01));
+            Logger.recordOutput(base + "Temperatura", r(temperatura, 1));
+            Logger.recordOutput(base + "Velocidade", r(velocidadeRpm, 10));
         }
 
         abstract void gravar();
@@ -212,8 +197,8 @@ public class EnergyLogger {
         final int limiteLido;
         final String idleLido;
 
-        SparkLog(DataLog log, SparkMax spark, int id, String nome, String mecanismo, String par) {
-            super(log, id, nome, mecanismo);
+        SparkLog(SparkMax spark, int id, String nome, String mecanismo, String par) {
+            super(id, nome, mecanismo);
             this.spark = spark;
             this.par = par;
             // Le de volta o que esta REALMENTE no controlador (uma vez so, no inicio).
@@ -223,11 +208,8 @@ public class EnergyLogger {
 
         @Override
         void gravar() {
-            corrente.update(r(spark.getOutputCurrent(), 0.1));
-            tensao.update(r(spark.getBusVoltage(), 0.05));
-            saida.update(r(spark.getAppliedOutput(), 0.01));
-            temperatura.update(r(spark.getMotorTemperature(), 1));
-            velocidade.update(r(spark.getEncoder().getVelocity(), 10));
+            gravarComuns(spark.getOutputCurrent(), spark.getBusVoltage(), spark.getAppliedOutput(),
+                spark.getMotorTemperature(), spark.getEncoder().getVelocity());
         }
 
         @Override
@@ -241,12 +223,11 @@ public class EnergyLogger {
 
     private static class TalonLog extends MotorLog {
         final StatusSignal<?> sSupply, sEstator, sTensao, sSaida, sVelocidade, sTemp;
-        final DoubleLogEntry correnteEstator;
         final double limite;
         final String tipoLimite;
 
-        TalonLog(DataLog log, TalonFX talon, String nome, String mecanismo, double limite, String tipoLimite) {
-            super(log, talon.getDeviceID(), nome, mecanismo);
+        TalonLog(TalonFX talon, String nome, String mecanismo, double limite, String tipoLimite) {
+            super(talon.getDeviceID(), nome, mecanismo);
             this.limite = limite;
             this.tipoLimite = tipoLimite;
             sSupply = talon.getSupplyCurrent();
@@ -255,7 +236,6 @@ public class EnergyLogger {
             sSaida = talon.getDutyCycle();
             sVelocidade = talon.getRotorVelocity();
             sTemp = talon.getDeviceTemp();
-            correnteEstator = new DoubleLogEntry(log, P + "Motor/" + id + "/CorrenteEstator", "A");
         }
 
         List<BaseStatusSignal> rapidos() {
@@ -264,12 +244,9 @@ public class EnergyLogger {
 
         @Override
         void gravar() {
-            corrente.update(r(sSupply.getValueAsDouble(), 0.1));
-            correnteEstator.update(r(sEstator.getValueAsDouble(), 0.1));
-            tensao.update(r(sTensao.getValueAsDouble(), 0.05));
-            saida.update(r(sSaida.getValueAsDouble(), 0.01));
-            temperatura.update(r(sTemp.getValueAsDouble(), 1));
-            velocidade.update(r(sVelocidade.getValueAsDouble() * 60.0, 10)); // rps -> RPM
+            gravarComuns(sSupply.getValueAsDouble(), sTensao.getValueAsDouble(), sSaida.getValueAsDouble(),
+                sTemp.getValueAsDouble(), sVelocidade.getValueAsDouble() * 60.0); // rps -> RPM
+            Logger.recordOutput(base + "CorrenteEstator", r(sEstator.getValueAsDouble(), 0.1));
         }
 
         @Override

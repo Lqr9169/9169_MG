@@ -8,6 +8,7 @@ import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.filter.SlewRateLimiter;
 import edu.wpi.first.wpilibj.DutyCycleEncoder;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import org.littletonrobotics.junction.Logger;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants;
 
@@ -56,6 +57,8 @@ public class Incliner_Sub extends SubsystemBase{
 
         Angle_SPKE.set(output);
 
+        // Elastic lê o SmartDashboard; o Logger grava o mesmo valor no log da partida.
         SmartDashboard.putNumber("Robot/Incliner/Angle", Angle);
+        Logger.recordOutput("Robot/Incliner/Angle", Angle);
     }
 }
