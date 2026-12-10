@@ -42,6 +42,11 @@ public class Elevator_Sub extends SubsystemBase{
         LimitSwitch = new DigitalInput(1);
     }
 
+    /** Leitura do encoder do elevador em rotações do motor (negativo = subindo). */
+    public double getPosicao() {
+        return Elevator_encoder.getPosition();
+    }
+
     public void getSetpoint(double setpoint){
 
         this.setpoint = setpoint;
