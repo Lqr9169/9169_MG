@@ -308,7 +308,7 @@ teste("Outros: card com canais, nome salvo no navegador", async () => {
   const kpis = await page.textContent("#kpis");
   certo(/tempo desabilitado/.test(kpis), "falta o KPI tempo desabilitado: " + kpis);
   const sugestoes = await page.$$eval("#sugestoesCanais option", os => os.map(o => o.value));
-  for (const n of ["roboRIO", "VRM (rádio + Limelight)", "Mini Power Module (CANcoders + Pigeon)"])
+  for (const n of ["roboRIO", "VRM (rádio + Limelight 3)", "Mini Power Module (CANcoders + Pigeon)"])
     certo(sugestoes.includes(n), "falta a sugestão " + n + ": " + sugestoes.join(", "));
   certo(sugestoes.some(n => n.includes("CAN 19")), "faltam os motores nas sugestões: " + sugestoes.join(", "));
   await page.fill("#tabCanais input[data-canal='23']", "roboRIO + rádio");
@@ -319,6 +319,19 @@ teste("Outros: card com canais, nome salvo no navegador", async () => {
   await page.waitForSelector("#relatorio:not(.hidden)", { timeout: 15000 });
   certo(await page.inputValue("#tabCanais input[data-canal='23']") === "roboRIO + rádio", "nome não ficou salvo");
   certo(page.erros.length === 0, page.erros.join(" | "));
+  await page.close();
+});
+
+teste("canais 10 e 20 já vêm com nome (diagrama de força do Tetris)", async () => {
+  const page = await abrirPagina();
+  const r = await page.evaluate(() => { try { localStorage.removeItem("pdhNomes"); } catch (e) {}
+    return [nomeCanal(10), nomeCanal(20), nomeCanal(5)]; });
+  certo(r[0] === "Mini Power Module (CANcoders + Pigeon)", "canal 10: " + r[0]);
+  certo(r[1] === "VRM (rádio + Limelight 3)", "canal 20: " + r[1]);
+  certo(r[2] === "Canal 5", "canal 5: " + r[2]);
+  // nome digitado no navegador vale mais que o padrão
+  const r2 = await page.evaluate(() => { salvarNomeCanal(20, "VRM novo"); const n = nomeCanal(20); salvarNomeCanal(20, ""); return [n, nomeCanal(20)]; });
+  certo(r2[0] === "VRM novo" && r2[1] === "VRM (rádio + Limelight 3)", "troca de nome: " + r2);
   await page.close();
 });
 
