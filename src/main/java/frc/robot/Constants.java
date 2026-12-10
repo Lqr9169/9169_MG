@@ -1,7 +1,25 @@
 package frc.robot;
 
+import edu.wpi.first.wpilibj.RobotBase;
 
 public class Constants {
+
+  // ADVANTAGEKIT: MODO DE EXECUÇÃO //
+
+    /**
+     * Onde o código está rodando. A lógica é a mesma nos três; só muda de onde vêm os dados.
+     * REAL: no roboRIO, lendo o hardware. SIM: simulação no notebook.
+     * REPLAY: no notebook, relendo um log gravado de uma partida.
+     */
+    public enum Mode { REAL, SIM, REPLAY }
+
+    /**
+     * Fora do robô, qual modo usar. Para fazer replay de uma partida, troque para Mode.REPLAY
+     * e rode a simulação; volte para Mode.SIM depois. No roboRIO é sempre REAL.
+     */
+    public static final Mode SIM_MODE = Mode.SIM;
+
+    public static final Mode CURRENT_MODE = RobotBase.isReal() ? Mode.REAL : SIM_MODE;
 
   // ENERGY (EnergyLogger) //
 

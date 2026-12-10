@@ -1,21 +1,27 @@
 package frc.robot;
 
 
-import com.ctre.phoenix6.HootAutoReplay;
 import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
-import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.simulation.RobotSim;
 import frc.robot.simulation.SimConstants;
 import frc.robot.subsystems.Elevator.ElevatorConstants;
 import frc.robot.subsystems.Incliner.InclinerConstants;
+import org.littletonrobotics.junction.LogFileUtil;
+import org.littletonrobotics.junction.LoggedRobot;
+import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.networktables.NT4Publisher;
+import org.littletonrobotics.junction.wpilog.WPILOGReader;
+import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
 
-public class Robot extends TimedRobot {
+// LoggedRobot (AdvantageKit) no lugar de TimedRobot: mesmo loop de 20 ms, mas grava
+// automaticamente o Driver Station, os joysticks e o tempo de cada ciclo.
+public class Robot extends LoggedRobot {
 
     private Command m_autonomousCommand;
     
@@ -46,12 +52,11 @@ public class Robot extends TimedRobot {
         // IN_OUT CONFIG //
             private final SparkMaxConfig In_Out;
 
-    /* log and replay timestamp and joystick data */
-    private final HootAutoReplay m_timeAndJoystickReplay = new HootAutoReplay()
-        .withTimestampReplay()
-        .withJoystickReplay();
-
     public Robot() {
+
+        // O gravador precisa estar ligado ANTES de criar os subsistemas,
+        // senão o que eles gravarem no começo se perde.
+        iniciarLogger();
 
         container = new RobotContainer();
 
@@ -76,6 +81,44 @@ public class Robot extends TimedRobot {
             
             // IN_OUT CONFIG //
                 In_Out = new SparkMaxConfig();
+    }
+
+    /**
+     * Liga o AdvantageKit. Para onde os dados vão depende do modo (Constants.CURRENT_MODE):
+     * - REAL: arquivo .wpilog no pendrive do roboRIO (/U/logs) e ao vivo para o AdvantageScope;
+     * - SIM: só ao vivo (conectar o AdvantageScope no simulador);
+     * - REPLAY: lê um log gravado e escreve um novo, com sufixo _replay, para comparar.
+     */
+    private void iniciarLogger() {
+
+        // Qual código estava no robô: aparece no AdvantageScope em Metadata.
+        Logger.recordMetadata("Robo", "Tetris");
+        Logger.recordMetadata("Equipe", "9169");
+        Logger.recordMetadata("GitSHA", BuildConstants.GIT_SHA);
+        Logger.recordMetadata("GitBranch", BuildConstants.GIT_BRANCH);
+        Logger.recordMetadata("GitDate", BuildConstants.GIT_DATE);
+        Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
+        Logger.recordMetadata("GitDirty", switch (BuildConstants.DIRTY) {
+            case 0 -> "Tudo commitado";
+            case 1 -> "Mudancas NAO commitadas";
+            default -> "Desconhecido";
+        });
+
+        switch (Constants.CURRENT_MODE) {
+            case REAL -> {
+                Logger.addDataReceiver(new WPILOGWriter());   // pendrive: /U/logs
+                Logger.addDataReceiver(new NT4Publisher());   // ao vivo
+            }
+            case SIM -> Logger.addDataReceiver(new NT4Publisher());
+            case REPLAY -> {
+                setUseTiming(false);   // replay roda o mais rápido possível, sem esperar 20 ms
+                String caminho = LogFileUtil.findReplayLog();   // pergunta qual log abrir
+                Logger.setReplaySource(new WPILOGReader(caminho));
+                Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(caminho, "_replay")));
+            }
+        }
+
+        Logger.start();
     }
 
     @Override
@@ -164,8 +207,6 @@ public class Robot extends TimedRobot {
 
     @Override
     public void robotPeriodic() {
-
-        m_timeAndJoystickReplay.update();
 
         CommandScheduler.getInstance().run();
 

@@ -185,3 +185,6 @@ compile_commands.json
 
 # Eclipse generated file for annotation processors
 .factorypath
+
+# Gerado a cada build pelo gversion (commit, branch, data)
+src/main/java/frc/robot/BuildConstants.java
