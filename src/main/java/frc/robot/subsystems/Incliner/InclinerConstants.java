@@ -34,8 +34,8 @@ public final class InclinerConstants {
 
     // ---- limites ----
     /**
-     * Limites do código. Não há batente mecânico perto da vertical (EQUIPE): o limite de trás é a
-     * própria vertical medida. Qualquer objetivo fora daqui é cortado.
+     * Limites do código. Não há batente mecânico perto da vertical nem da horizontal (EQUIPE):
+     * os limites são as duas posições medidas. Qualquer objetivo fora daqui é cortado.
      */
     public static final double ANGULO_MIN_GRAUS = ENCODER_VERTICAL_GRAUS;
     public static final double ANGULO_MAX_GRAUS = ENCODER_HORIZONTAL_GRAUS;

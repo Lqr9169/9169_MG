@@ -34,11 +34,11 @@ public final class SimConstants {
     // ---- inclinador (SparkMax 15 + seguidor 16, Through Bore no DIO 0) ----
     // Redução, massas, centros de massa e calibração ficam em InclinerConstants (o robô usa os mesmos).
     /**
-     * Batentes da simulação (graus do encoder com sinal). Atrás da vertical não há batente perto
-     * (EQUIPE): −30 é só para o sim não dar a volta. Na frente, a torre deitada. ESTIMATIVA.
+     * Batentes da simulação (graus do encoder com sinal). Não há batente perto da vertical nem da
+     * horizontal (EQUIPE): −30 e 100 são só para o sim não dar a volta. ESTIMATIVA.
      */
     public static final double INC_BATENTE_TRAS_GRAUS = -30;
-    public static final double INC_BATENTE_FRENTE_GRAUS = 85;
+    public static final double INC_BATENTE_FRENTE_GRAUS = 100;
     /**
      * Atrito da caixa visto no eixo (N·m). ESTIMATIVA: segura a torre perto da vertical (onde o
      * peso dá ~8 N·m) mas não deitada (~30 N·m ou mais).
