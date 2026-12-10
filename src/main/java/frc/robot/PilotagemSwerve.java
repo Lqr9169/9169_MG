@@ -1,0 +1,94 @@
+package frc.robot;
+
+import edu.wpi.first.math.geometry.Rotation2d;
+
+/**
+ * Deixa a pilotagem da swerve mais suave. Tudo aqui é cálculo puro (sem hardware), para dar
+ * para testar.
+ *
+ * <ul>
+ *   <li>{@link #curva}: zona morta + curva quadrática no stick. Metade do curso dá ~1/4 da
+ *       velocidade, então o piloto tem controle fino perto do zero e ainda chega na máxima.
+ *   <li>{@link #translacao}: rampa no vetor de velocidade. Limita a aceleração, o que tira os
+ *       trancos e a corrente de arrancada (que derrubava a bateria). Frear é mais rápido que
+ *       acelerar, para o robô não "escorregar" depois de soltar o stick.
+ *   <li>{@link #giro}: a mesma rampa para a rotação.
+ *   <li>{@link #direcaoParaSegurar}: só trava a direção depois que o robô parou de girar. Antes
+ *       ela travava no instante em que o stick era solto, e o PID puxava o robô de volta para um
+ *       ângulo que ele já tinha passado (o "tranco" no fim de cada giro).
+ * </ul>
+ *
+ * <p>Para ajustar no treino: ACELERACAO maior = mais agressivo; menor = mais suave.
+ */
+public class PilotagemSwerve {
+    /** Stick abaixo disso conta como zero (drift dos controles). */
+    public static final double ZONA_MORTA = 0.08;
+    /** m/s² ao ganhar velocidade. 4 m/s² = 0 a 2,5 m/s em ~0,6 s. */
+    public static final double ACELERACAO = 4.0;
+    /** m/s² ao perder velocidade ou mudar de direção. */
+    public static final double DESACELERACAO = 7.0;
+    /** rad/s² no giro. 12 rad/s² = parado até o giro máximo em ~0,4 s. */
+    public static final double ACELERACAO_GIRO = 12.0;
+    /** Abaixo disso (rad/s) o robô é considerado parado de girar e a direção é travada. */
+    public static final double GIRO_PARADO_RAD_S = 0.15;
+
+    private static final double DT_PADRAO = 0.02;
+    /** Se passou mais que isso desde a última chamada (robô desabilitado), recomeça do zero. */
+    private static final double DT_MAXIMO = 0.1;
+
+    private double vx, vy, w;
+    private Rotation2d alvo;
+
+    /** Stick (-1..1) para fração da velocidade (-1..1): zona morta reescalada + curva ao quadrado. */
+    public static double curva(double stick) {
+        double a = Math.min(1.0, Math.abs(stick));
+        if (a < ZONA_MORTA) return 0.0;
+        double x = (a - ZONA_MORTA) / (1.0 - ZONA_MORTA);
+        return Math.copySign(x * x, stick);
+    }
+
+    /** Velocidade pedida (m/s) → velocidade com rampa. Chamar uma vez por ciclo. */
+    public double[] translacao(double pedidoX, double pedidoY, double dt) {
+        if (dt > DT_MAXIMO) { zerar(); dt = DT_PADRAO; }
+        double dx = pedidoX - vx, dy = pedidoY - vy;
+        double distancia = Math.hypot(dx, dy);
+        boolean ganhando = Math.hypot(pedidoX, pedidoY) > Math.hypot(vx, vy);
+        double maximo = (ganhando ? ACELERACAO : DESACELERACAO) * dt;
+        if (distancia > maximo) {
+            vx += dx / distancia * maximo;
+            vy += dy / distancia * maximo;
+        } else {
+            vx = pedidoX;
+            vy = pedidoY;
+        }
+        return new double[] {vx, vy};
+    }
+
+    /** Giro pedido (rad/s) → giro com rampa. Chamar uma vez por ciclo. */
+    public double giro(double pedido, double dt) {
+        if (dt > DT_MAXIMO) { zerar(); dt = DT_PADRAO; }
+        double maximo = ACELERACAO_GIRO * dt;
+        w += Math.max(-maximo, Math.min(maximo, pedido - w));
+        return w;
+    }
+
+    /**
+     * @param girando true enquanto o piloto está mandando girar (stick ou rampa ainda ativa)
+     * @param atual direção atual do robô
+     * @param giroMedidoRadS velocidade de giro medida do robô
+     * @return direção que o controle de heading deve segurar, ou null para não segurar ainda
+     */
+    public Rotation2d direcaoParaSegurar(boolean girando, Rotation2d atual, double giroMedidoRadS) {
+        if (girando) {
+            alvo = null;
+        } else if (alvo == null && Math.abs(giroMedidoRadS) < GIRO_PARADO_RAD_S) {
+            alvo = atual;
+        }
+        return alvo;
+    }
+
+    /** Esquece rampa e direção travada (ex.: ao trocar de modo). */
+    public void zerar() {
+        vx = 0; vy = 0; w = 0; alvo = null;
+    }
+}

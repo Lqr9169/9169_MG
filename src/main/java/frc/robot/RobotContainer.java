@@ -8,6 +8,7 @@ import com.pathplanner.lib.auto.NamedCommands;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -40,9 +41,9 @@ public class RobotContainer {
                                                                                       // max angular velocity
 
     /* Setting up bindings for necessary control of the swerve drive platform */
+    // Sem deadband aqui: a zona morta é aplicada no stick (PilotagemSwerve.curva). Um deadband
+    // de 10% da velocidade máxima (0,5 m/s) fazia o robô sair do zero já a 0,5 m/s, num tranco.
     private final SwerveRequest.FieldCentric fieldDrive = new SwerveRequest.FieldCentric()
-            .withDeadband(MaxSpeed * 0.1)
-            .withRotationalDeadband(MaxAngularRate * 0.1) // Add a 10% deadband
             .withDriveRequestType(DriveRequestType.OpenLoopVoltage); // Use open-loop control for drive motors
 
     private final SwerveRequest.RobotCentric robotDrive = new SwerveRequest.RobotCentric()
@@ -52,8 +53,12 @@ public class RobotContainer {
 
 
     private final SwerveRequest.FieldCentricFacingAngle headingController = new SwerveRequest.FieldCentricFacingAngle()
-            .withDeadband(MaxSpeed * 0.1)
+            .withDriveRequestType(DriveRequestType.OpenLoopVoltage)
+            .withMaxAbsRotationalRate(MaxAngularRate) // correção de direção nunca gira mais rápido que o piloto
             .withHeadingPID(0.6, 0.0, 0.13);
+
+    private final PilotagemSwerve pilotagem = new PilotagemSwerve();
+    private double ultimoCiclo = Timer.getFPGATimestamp();
 
     public Rotation2d headingDesejado = new Rotation2d();
 
@@ -203,42 +208,48 @@ public class RobotContainer {
                 
             drivetrain.applyRequest(() -> 
                 {
-                    double rightX = -joystick.getRightX();
+                    double agora = Timer.getFPGATimestamp();
+                    double dt = agora - ultimoCiclo;
+                    ultimoCiclo = agora;
 
-                    if (robotCentricMode) {
-                        return fieldDrive
-                            .withVelocityX(-joystick.getLeftY() * LowSpeed)
-                            .withVelocityY(-joystick.getLeftX() * LowSpeed)
-                            .withRotationalRate(rightX * MaxAngularRate);
-                    }   
-        
                     if (autonomousMode) {
+                        pilotagem.zerar();
                         return robotDrive
                             .withVelocityX(0)
                             .withVelocityY(0)
                             .withRotationalRate(0);
                     }
 
-                    Rotation2d currentHeading = drivetrain.getState().Pose.getRotation();
+                    // robotCentricMode é o modo devagar (gatilho esquerdo + bumper esquerdo)
+                    double velocidade = robotCentricMode ? LowSpeed : MediumSpeed;
+                    double[] v = pilotagem.translacao(
+                        PilotagemSwerve.curva(-joystick.getLeftY()) * velocidade,
+                        PilotagemSwerve.curva(-joystick.getLeftX()) * velocidade,
+                        dt);
+                    double giroPedido = PilotagemSwerve.curva(-joystick.getRightX()) * MaxAngularRate;
+                    double giro = pilotagem.giro(giroPedido, dt);
 
-                    if (Math.abs(rightX) > 0.05) {
-                        headingDesejado = currentHeading;
-                        return fieldDrive.withVelocityX(-joystick.getLeftY() * MediumSpeed)
-                                .withVelocityY(-joystick.getLeftX() * MediumSpeed)
-                                .withRotationalRate(rightX * MaxAngularRate);
-                    } 
-                    else {
-                                            
-                        var alliance = DriverStation.getAlliance();
-                        Rotation2d targetHeading = headingDesejado;
-                        if (alliance.isPresent() && alliance.get() == DriverStation.Alliance.Red) {
-                            targetHeading = headingDesejado.plus(Rotation2d.fromDegrees(180));
-                        }
-                    
-                        return headingController.withVelocityX(-joystick.getLeftY() * MediumSpeed)
-                                .withVelocityY(-joystick.getLeftX() * MediumSpeed)
-                                .withTargetDirection(targetHeading);
+                    var estado = drivetrain.getState();
+                    Rotation2d alvo = pilotagem.direcaoParaSegurar(
+                        giroPedido != 0 || Math.abs(giro) > 1e-3,
+                        estado.Pose.getRotation(),
+                        estado.Speeds.omegaRadiansPerSecond);
+
+                    if (alvo == null) {
+                        return fieldDrive.withVelocityX(v[0])
+                                .withVelocityY(v[1])
+                                .withRotationalRate(giro);
                     }
+
+                    headingDesejado = alvo;
+                    var alliance = DriverStation.getAlliance();
+                    Rotation2d targetHeading = headingDesejado;
+                    if (alliance.isPresent() && alliance.get() == DriverStation.Alliance.Red) {
+                        targetHeading = headingDesejado.plus(Rotation2d.fromDegrees(180));
+                    }
+                    return headingController.withVelocityX(v[0])
+                            .withVelocityY(v[1])
+                            .withTargetDirection(targetHeading);
                 }
             )
         );
