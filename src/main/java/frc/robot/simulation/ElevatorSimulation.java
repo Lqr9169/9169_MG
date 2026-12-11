@@ -5,7 +5,6 @@ import static frc.robot.simulation.SimConstants.*;
 import com.revrobotics.sim.SparkMaxSim;
 import com.revrobotics.spark.SparkMax;
 import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.simulation.DIOSim;
 import edu.wpi.first.wpilibj.simulation.ElevatorSim;
 
@@ -17,7 +16,8 @@ import edu.wpi.first.wpilibj.simulation.ElevatorSim;
 public class ElevatorSimulation {
     private final SparkMaxSim sparkSim;
     private final DIOSim fimDeCurso;
-    private double tensaoMotor = 0;
+    private double correnteMotor = 0;
+    private static final DCMotor NEO2 = DCMotor.getNEO(2);
     private final ElevatorSim elevador = new ElevatorSim(
         DCMotor.getNEO(2), ELEV_REDUCAO, ELEV_MASSA_KG, ELEV_RAIO_COROA_M,
         0, ELEV_ALTURA_MAX_M, false, 0);
@@ -34,9 +34,13 @@ public class ElevatorSimulation {
         double rpm = -elevador.getVelocityMetersPerSecond() / ELEV_METROS_POR_ROTACAO * 60;
         sparkSim.iterate(rpm, tensaoBateria, dtSegundos);   // aplica a saída (0 se desabilitado)
         // peso ao longo do trilho = m g cos(inclinação): em pé pesa tudo, deitada (90°) não puxa
-        double pesoVolts = DCMotor.getNEO(2).getVoltage(
+        double pesoVolts = NEO2.getVoltage(
             ELEV_MASSA_KG * 9.81 * Math.cos(Math.toRadians(inclinacaoFisicaGraus)) * ELEV_RAIO_COROA_M / ELEV_REDUCAO, 0);
-        tensaoMotor = -sparkSim.getAppliedOutput() * tensaoBateria;
+        double tensaoMotor = -sparkSim.getAppliedOutput() * tensaoBateria;   // referencial da física: subir = positivo
+        // corrente do motor: só a tensão do motor conta (o "peso em volts" é artifício da física);
+        // tensão e velocidade no mesmo referencial e no mesmo instante
+        double omegaMotor = elevador.getVelocityMetersPerSecond() / ELEV_RAIO_COROA_M * ELEV_REDUCAO;
+        correnteMotor = Math.abs(NEO2.getCurrent(omegaMotor, tensaoMotor));
         elevador.setInputVoltage(tensaoMotor - pesoVolts);
         elevador.update(dtSegundos);
         escreverSensores();
@@ -56,9 +60,7 @@ public class ElevatorSimulation {
     }
 
     public double getCorrenteAmps() {
-        // só a tensão do motor conta (o "peso em volts" é artifício da física, não consome corrente)
-        double rpmMotor = -elevador.getVelocityMetersPerSecond() / ELEV_METROS_POR_ROTACAO * 60;
-        return Math.abs(DCMotor.getNEO(2).getCurrent(Units.rotationsPerMinuteToRadiansPerSecond(rpmMotor), tensaoMotor));
+        return correnteMotor;
     }
 
     /** Coloca o carro numa altura (parado). Para testes e para começar a simulação. */
