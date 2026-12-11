@@ -51,4 +51,33 @@ class PivotMalhaFechadaTest {
         SimTestUtil.rodar(() -> { CommandScheduler.getInstance().run(); fisica.update(SimConstants.DT, 12.0); }, 3.0);
         assertFalse(CommandScheduler.getInstance().isScheduled(volta), "volta não terminou, rotação " + sub.getRotacao());
     }
+
+    @Test
+    void seguraQuinzeSemOscilar() {
+        SimTestUtil.rodar(this::passo, 0.2);
+        SimTestUtil.habilitar(true);
+        sub.setInclinacao(15);
+        SimTestUtil.rodar(this::passo, 2.0);
+        // no último 1 s: parada em 15, sem oscilação sustentada
+        double min = Double.MAX_VALUE, max = -Double.MAX_VALUE;
+        for (int i = 0; i < (int) Math.round(1.0 / SimConstants.DT); i++) {
+            SimTestUtil.rodar(this::passo, SimConstants.DT);
+            double inc = fisica.getInclinacaoGraus();
+            min = Math.min(min, inc);
+            max = Math.max(max, inc);
+        }
+        assertTrue(max - min <= 1.0, "oscila entre " + min + " e " + max);
+        assertEquals(15, fisica.getInclinacaoGraus(), 1.0);
+    }
+
+    @Test
+    void seguraQuinzeComAPecaEmpurrando() {
+        SimTestUtil.rodar(this::passo, 0.2);
+        SimTestUtil.habilitar(true);
+        sub.setInclinacao(15);
+        SimTestUtil.rodar(this::passo, 1.5);
+        fisica.setCargaInclinacaoVolts(3);
+        SimTestUtil.rodar(this::passo, 2.0);
+        assertEquals(15, fisica.getInclinacaoGraus(), 3.0);
+    }
 }

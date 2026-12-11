@@ -22,7 +22,8 @@ import org.littletonrobotics.junction.Logger;
  *
  * Controle, a cada 20 ms, para cada eixo (com ganhos próprios):
  * 1. um perfil trapezoidal (ProfiledPIDController) leva o objetivo devagar até o pedido;
- * 2. o PID corrige o erro em relação a esse perfil, em volts;
+ * 2. o PID corrige o erro em relação a esse perfil, em volts (na inclinação também com D e com I,
+ *    para segurar a garra quando a peça empurra);
  * 3. o feedforward soma atrito (kS), velocidade do perfil (kV) e, só na inclinação, o peso (kG, hoje 0).
  * Depois a mistura: A = rotação − inclinação, B = rotação + inclinação. Se algum passar de
  * TENSAO_MAX, os dois diminuem na mesma razão (a proporção entre os eixos não muda).
@@ -40,7 +41,7 @@ public class Pivot_Sub extends SubsystemBase {
     /** Perfil + PID de cada eixo, em volts. */
     private final ProfiledPIDController pidRot = new ProfiledPIDController(KP_ROT, 0, 0,
         new TrapezoidProfile.Constraints(VEL_MAX_ROT, ACEL_MAX_ROT));
-    private final ProfiledPIDController pidInc = new ProfiledPIDController(KP_INC, 0, 0,
+    private final ProfiledPIDController pidInc = new ProfiledPIDController(KP_INC, KI_INC, KD_INC,
         new TrapezoidProfile.Constraints(VEL_MAX_INC, ACEL_MAX_INC));
 
     /** Para onde os comandos pediram para ir (já dentro dos limites). */
@@ -59,6 +60,11 @@ public class Pivot_Sub extends SubsystemBase {
     public Pivot_Sub(PivotIO io, DoubleSupplier anguloTorreFisicoGraus) {
         this.io = io;
         this.anguloTorreFisicoGraus = anguloTorreFisicoGraus;
+        // Integral da inclinação: só soma perto do perfil (IZone) e nunca passa de
+        // ±INTEGRAL_MAX_INC_VOLTS. Os reset() do perfil (desabilitado, habilitar, zerarAqui)
+        // também zeram a soma.
+        pidInc.setIZone(IZONE_INC_GRAUS);
+        pidInc.setIntegratorRange(-INTEGRAL_MAX_INC_VOLTS, INTEGRAL_MAX_INC_VOLTS);
     }
 
     /** Pede uma rotação (graus da garra). Fora dos limites, fica no limite. */
@@ -131,7 +137,7 @@ public class Pivot_Sub extends SubsystemBase {
      * Atrito (kS): andando, no sentido do perfil; parado e longe do objetivo, no sentido do erro
      * (para sair do lugar, por exemplo com a peça empurrando); parado e perto, 0 (para não vibrar).
      */
-    private static double atrito(double ks, double velocidadePerfil, double erro) {
+    static double atrito(double ks, double velocidadePerfil, double erro) {
         if (Math.abs(velocidadePerfil) > 1e-3) return ks * Math.signum(velocidadePerfil);
         if (Math.abs(erro) > BANDA_MORTA_KS_GRAUS) return ks * Math.signum(erro);
         return 0.0;
@@ -150,7 +156,7 @@ public class Pivot_Sub extends SubsystemBase {
 
         // Partes da tensão de cada eixo. Ficam 0 quando o controle está parado.
         double pidRotV = 0, atritoRot = 0, velRotV = 0, voltsRot = 0;
-        double pidIncV = 0, atritoInc = 0, velIncV = 0, peso = 0, voltsInc = 0;
+        double pidIncV = 0, integralInc = 0, atritoInc = 0, velIncV = 0, peso = 0, voltsInc = 0;
         double[] volts = {0.0, 0.0};
         String estado;
 
@@ -180,7 +186,8 @@ public class Pivot_Sub extends SubsystemBase {
 
             // ---- inclinação ----
             pidInc.setGoal(objetivoInc);
-            pidIncV = pidInc.calculate(inclinacao);
+            pidIncV = pidInc.calculate(inclinacao);   // P + I + D
+            integralInc = KI_INC * pidInc.getAccumulatedError();   // parte do I (já dentro de pidIncV)
             double velPerfilInc = pidInc.getSetpoint().velocity;
             atritoInc = atrito(KS_INC, velPerfilInc, objetivoInc - inclinacao);
             velIncV = KV_INC * velPerfilInc;
@@ -217,6 +224,7 @@ public class Pivot_Sub extends SubsystemBase {
         Logger.recordOutput("Pivo/Inclinacao/Perfil", pidInc.getSetpoint().position);
         Logger.recordOutput("Pivo/Inclinacao/Posicao", inclinacao);
         Logger.recordOutput("Pivo/Inclinacao/TensaoPID", pidIncV);
+        Logger.recordOutput("Pivo/Inclinacao/TensaoIntegral", integralInc);   // parte de TensaoPID
         Logger.recordOutput("Pivo/Inclinacao/TensaoAtrito", atritoInc);
         Logger.recordOutput("Pivo/Inclinacao/TensaoPeso", peso);
         Logger.recordOutput("Pivo/Inclinacao/TensaoVelocidade", velIncV);

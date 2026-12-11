@@ -107,18 +107,53 @@ class Pivot_SubTest {
 
     @Test
     void kSAgeParadoComErro() {
+        // KS_INC hoje é 0 (ver PivotConstants), então a regra do kS é testada com um kS qualquer.
+        double ks = 0.3;
+        assertEquals(ks, Pivot_Sub.atrito(ks, 0, 5), 1e-9);                       // parado, longe: sentido do erro
+        assertEquals(-ks, Pivot_Sub.atrito(ks, 0, -5), 1e-9);
+        assertEquals(0, Pivot_Sub.atrito(ks, 0, BANDA_MORTA_KS_GRAUS / 2), 1e-9); // parado, perto: nada
+        assertEquals(-ks, Pivot_Sub.atrito(ks, -10, 5), 1e-9);                    // andando: sentido do perfil
+
+        // no subsistema: parado com erro, a tensão empurra para o objetivo e o atrito é KS_INC
         habilitar(true);
         io.posicionar(0, 10);
         sub.periodic();
         sub.setInclinacao(15);
         ciclos(100);   // perfil acaba, posição não mexe
-        assertTrue(Math.abs(sub.getTensaoInclinacao()) >= KS_INC, "inc = " + sub.getTensaoInclinacao());
+        assertTrue(sub.getTensaoInclinacao() > 0, "inc = " + sub.getTensaoInclinacao());
         assertEquals(KS_INC, sub.getTensaoAtritoInclinacao(), 1e-9);
 
         // erro abaixo da banda morta: sem atrito
         io.posicionar(0, 15 - BANDA_MORTA_KS_GRAUS / 2);
         ciclos(100);
         assertEquals(0, sub.getTensaoAtritoInclinacao(), 1e-9);
+    }
+
+    @Test
+    void integralCresceComErroParadoEPara() {
+        habilitar(true);
+        io.posicionar(0, 10);
+        sub.periodic();
+        sub.setInclinacao(15);
+        ciclos(100);   // erro de 5° parado por ~1,5 s depois do perfil: a integral soma
+        double comIntegral = sub.getTensaoInclinacao();
+        assertTrue(comIntegral > KP_INC * 5 + 0.5, "inc = " + comIntegral);
+        ciclos(500);   // muito tempo: a integral para no limite
+        assertEquals(KP_INC * 5 + INTEGRAL_MAX_INC_VOLTS + KS_INC, sub.getTensaoInclinacao(), 1e-6);
+    }
+
+    @Test
+    void desabilitarZeraAIntegral() {
+        habilitar(true);
+        io.posicionar(0, 10);
+        sub.periodic();
+        sub.setInclinacao(15);
+        ciclos(300);
+        habilitar(false);
+        sub.periodic();
+        habilitar(true);
+        sub.periodic();
+        assertEquals(0, sub.getTensaoInclinacao(), 1e-6);   // objetivo = posição, integral zerada
     }
 
     @Test

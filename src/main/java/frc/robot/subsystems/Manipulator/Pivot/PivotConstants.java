@@ -27,8 +27,28 @@ public class PivotConstants {
     public static final int LIMITE_CORRENTE = 40;   // EQUIPE: A por motor (igual aos outros NEO)
 
     // --- Ganhos (volts, graus, graus/s) ---
-    // CÓDIGO: 0,4 V/° dá ~4 V com 10° de erro.
-    public static final double KP_INC = 0.4;
+    // Inclinação: PID com perfil. ATENÇÃO: os valores abaixo saíram da SIMULAÇÃO, e a planta
+    // simulada é uma ESTIMATIVA (PIVO_INERCIA 0,02 kg·m² por lado, redução ~3,8:1, sem atrito).
+    // O robô real pode ser bem diferente: confirmar com cuidado, começando com o robô
+    // seguro e subindo/baixando um ganho por vez, olhando Pivo/Inclinacao/* no log.
+    // Resultado na sim (PivotMalhaFechadaTest, meta 15°): sem carga para em 15,00° sem oscilar;
+    // com 3 V de carga (a peça empurrando) volta a 15,00° em menos de 2 s (pico de erro ~9°).
+    // Faixa estável achada na sim (os outros fixos): KP 0,2–0,35, KI 1,5–3, KD 0,01–0,025.
+    // Com KD ≥ 0,03 ou KD ≤ 0,005 volta a oscilar; com KP 0,4 a carga de 3 V faz a integral
+    // entrar e sair da IZone e oscilar.
+    // ESTIMATIVA (sim): V por grau de erro. Era 0,4 (CÓDIGO), que sem D oscilava entre −40° e +60°.
+    public static final double KP_INC = 0.3;
+    // ESTIMATIVA (sim): V por grau/s de erro. Amortece: sem D a malha de 20 ms oscila.
+    public static final double KD_INC = 0.015;
+    // ESTIMATIVA (sim): V por grau·s de erro acumulado. Tira o erro que sobra com carga
+    // constante (com só P+D, 3 V de carga deixavam ~3 V / KP = 10° de erro).
+    public static final double KI_INC = 2.0;
+    // ESTIMATIVA (sim): a integral só soma com erro (em relação ao perfil) menor que isto;
+    // longe do objetivo ela é zerada, para não acumular durante o movimento.
+    public static final double IZONE_INC_GRAUS = 10;
+    // ESTIMATIVA (sim): limite da parte integral, em volts (±). Cobre a carga de 3 V do teste
+    // com folga, sem deixar a integral sozinha empurrar a garra com força.
+    public static final double INTEGRAL_MAX_INC_VOLTS = 4;
     // CÓDIGO: o ganho antigo (0,0015 de saída) em volts.
     public static final double KP_ROT = 0.0015 * 12;
 
@@ -37,7 +57,10 @@ public class PivotConstants {
     public static final double KV_INC = 12.0 / (5676.0 / 60.0 / REDUCAO_MEDIA * 360.0);
     public static final double KV_ROT = KV_INC;   // mesmo motor e mesma redução
 
-    public static final double KS_INC = 0.3;   // ESTIMATIVA: volts para vencer o atrito; ajustar no robô
+    // ESTIMATIVA (sim): volts para vencer o atrito. Começa em 0: na sim (sem atrito) o kS de 0,3 V
+    // trocando de sinal em volta da banda morta fazia a inclinação oscilar (ciclo-limite).
+    // No robô real, com atrito, pode ser preciso subir aos poucos (ex.: 0,1 V por vez).
+    public static final double KS_INC = 0.0;
     public static final double KS_ROT = 0.3;   // ESTIMATIVA: idem
     public static final double KG_INC = 0;     // EQUIPE: sem feedforward de gravidade por enquanto
 
