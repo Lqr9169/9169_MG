@@ -35,7 +35,7 @@ public class Constants {
         public static final double Inc_Default = 0;
 
       // INTAKE //
-        public static final double Inc_Intake = 15;
+        public static final double Inc_Intake = 85;
 
       // TOWER //
         public static final double Inc_Tower1 = -42;
@@ -67,7 +67,7 @@ public class Constants {
         public static final double Ang_Mat1 = 67;
         public static final double Ang_Mat2 = 38.7;
         public static final double Ang_Mat3 = 23;
-        public static final double Ang_Intake = 85;//80
+        public static final double Ang_Intake = 80;
         
   // BUTTONS //
 
