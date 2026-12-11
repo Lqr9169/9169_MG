@@ -71,6 +71,18 @@ class ElevatorSimulationTest {
     }
 
     @Test
+    void emMovimentoPuxaMenosCorrenteQueParado() {
+        sim.setAlturaMetros(0.1);
+        SimTestUtil.habilitar(true);
+        spark.set(-0.3);
+        sim.update(DT, 12.0, 90.0);
+        double parado = sim.getCorrenteAmps();
+        for (int i = 0; i < 20; i++) sim.update(DT, 12.0, 90.0);
+        assertTrue(sim.getAlturaMetros() > 0.1 && sim.getAlturaMetros() < ELEV_ALTURA_MAX_M - 0.01, "altura " + sim.getAlturaMetros());
+        assertTrue(sim.getCorrenteAmps() < parado * 0.9, "parado " + parado + " movendo " + sim.getCorrenteAmps());
+    }
+
+    @Test
     void naoPassaDoTopo() {
         spark.set(-1);
         SimTestUtil.rodar(this::passo, 5.0);
