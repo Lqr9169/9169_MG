@@ -90,6 +90,17 @@ class Elevator_SubTest {
         sub.setObjetivo(-1);
         ciclos(60);   // perfil acaba, posição não mexe
         assertTrue(io.volts <= -(KS + KG) + 1e-6, "volts = " + io.volts);
+        assertEquals(-KS, sub.getTensaoAtrito(), 1e-9);
+    }
+
+    @Test
+    void atritoEmpurraParaBaixoParadoComErroForaDaBandaMorta() {
+        habilitar(true);
+        io.posicao = -0.8;
+        sub.periodic();
+        sub.setObjetivo(-0.5);
+        ciclos(60);
+        assertEquals(KS, sub.getTensaoAtrito(), 1e-9);
     }
 
     @Test
@@ -100,6 +111,15 @@ class Elevator_SubTest {
         sub.setObjetivo(-1);
         ciclos(60);
         assertEquals(0, sub.getTensaoAtrito(), 1e-9);
+
+        // erro 0,2 (fora da banda de 0,15): atrito volta, com o sinal do erro
+        io.posicao = -0.8;
+        sub.setObjetivo(-1);
+        ciclos(60);
+        assertEquals(-KS, sub.getTensaoAtrito(), 1e-9);
+        io.posicao = -1.2;
+        ciclos(60);
+        assertEquals(KS, sub.getTensaoAtrito(), 1e-9);
     }
 
     @Test
@@ -108,7 +128,7 @@ class Elevator_SubTest {
         io.fimDeCurso = true;
         io.posicao = 0.3;
         sub.setObjetivo(0);
-        sub.periodic();
+        ciclos(FIM_DE_CURSO_CICLOS);
         assertTrue(io.zerado);
         assertTrue(io.volts <= 0, "volts = " + io.volts);
     }
@@ -153,9 +173,66 @@ class Elevator_SubTest {
         ciclos(5);   // descendo, perfil em movimento
         io.fimDeCurso = true;
         io.posicao = 0;
-        sub.periodic();
+        ciclos(FIM_DE_CURSO_CICLOS);
+        assertTrue(io.zerado);
         assertTrue(Math.abs(io.volts) < KS + KG + 0.5, "volts = " + io.volts);
         assertTrue(io.volts <= 0, "volts = " + io.volts);
+    }
+
+    @Test
+    void fimDeCursoNaoZeraComMenosDeTresCiclos() {
+        habilitar(true);
+        io.fimDeCurso = true;
+        ciclos(FIM_DE_CURSO_CICLOS - 1);
+        assertFalse(io.zerado);
+        io.fimDeCurso = false;
+        ciclos(1);
+        io.fimDeCurso = true;
+        ciclos(FIM_DE_CURSO_CICLOS - 1);   // a contagem recomeçou
+        assertFalse(io.zerado);
+    }
+
+    @Test
+    void leituraFalsaDoFimDeCursoLaEmCimaNaoZeraNemSolta() {
+        habilitar(true);
+        io.posicao = -20;
+        sub.periodic();
+        sub.setObjetivo(-20);
+        ciclos(5);
+        io.fimDeCurso = true;
+        ciclos(1);
+        io.fimDeCurso = false;
+        for (int i = 0; i < 10; i++) {
+            sub.periodic();
+            assertTrue(io.volts >= -(KS + KG + 0.5), "volts = " + io.volts);
+        }
+        assertFalse(io.zerado);
+        assertEquals(-20, sub.getObjetivo(), 1e-9);
+    }
+
+    @Test
+    void fimDeCursoPresoLaEmCimaNaoZeraENaoCortaOPesoMasAlerta() {
+        habilitar(true);
+        io.posicao = -20;
+        sub.periodic();
+        sub.setObjetivo(-20);
+        ciclos(5);
+        io.fimDeCurso = true;
+        for (int i = 0; i < 100; i++) {
+            sub.periodic();
+            assertTrue(io.volts >= -(KS + KG + 0.5), "volts = " + io.volts);
+        }
+        assertFalse(io.zerado);
+        assertTrue(sub.getFimDeCursoSuspeito());
+        assertEquals(-20, sub.getPosicao(), 1e-9);
+        // segurando contra a gravidade: o fim de curso falso não corta a tensão que sobe nem a que desce
+        sub.setTensaoManual(3.0);
+        sub.periodic();
+        assertEquals(3.0, io.volts, 1e-9);
+        // sensor volta ao normal: alerta some
+        io.fimDeCurso = false;
+        sub.periodic();
+        assertFalse(sub.getFimDeCursoSuspeito());
     }
 
     @Test

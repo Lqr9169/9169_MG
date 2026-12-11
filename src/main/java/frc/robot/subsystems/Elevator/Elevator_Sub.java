@@ -5,6 +5,8 @@ import static frc.robot.subsystems.Elevator.ElevatorConstants.*;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.trajectory.TrapezoidProfile;
+import edu.wpi.first.wpilibj.Alert;
+import edu.wpi.first.wpilibj.Alert.AlertType;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -24,7 +26,10 @@ import org.littletonrobotics.junction.Logger;
  *    com a torre deitando) e a velocidade do perfil (KV).
  *
  * Proteções:
- * - fim de curso apertado (DIO 1) → zera o encoder e corta só a tensão que desce;
+ * - fim de curso apertado (DIO 1) → só vale perto de baixo (|posição| < FIM_DE_CURSO_JANELA_ROT):
+ *   corta a tensão que desce e, após FIM_DE_CURSO_CICLOS ciclos seguidos, zera o encoder. Apertado
+ *   longe de baixo é sensor com defeito: ignorado (não zera, não corta o que segura o carro) e
+ *   vira alerta;
  * - passou do curso máximo de subida → corta só a tensão que sobe;
  * - robô desabilitado → o objetivo vira a posição atual (ao habilitar, fica parado);
  * - objetivo sempre dentro de [POSICAO_MAX_SUBIDA_ROT, POSICAO_MIN_ROT].
@@ -49,6 +54,12 @@ public class Elevator_Sub extends SubsystemBase {
     private Double tensaoManual = null;
     /** Última parte de atrito calculada (para os testes e para o log). */
     private double tensaoAtrito = 0.0;
+    /** Ciclos seguidos com o fim de curso apertado dentro da janela de baixo. */
+    private int ciclosApertado = 0;
+    /** Fim de curso apertado longe de baixo (sensor com defeito?). */
+    private boolean fimDeCursoSuspeito = false;
+    private final Alert alertaFimDeCurso = new Alert(
+        "Elevador: fim de curso apertado longe de baixo — ignorado (sensor com defeito?)", AlertType.kWarning);
 
     /**
      * @param io                    hardware (ou nada, no replay)
@@ -89,17 +100,29 @@ public class Elevator_Sub extends SubsystemBase {
     /** Parte do atrito da última tensão calculada. */
     double getTensaoAtrito() { return tensaoAtrito; }
 
+    /** Alerta ligado: fim de curso apertado longe de baixo. */
+    boolean getFimDeCursoSuspeito() { return fimDeCursoSuspeito; }
+
     @Override
     public void periodic() {
         // Lê o hardware e grava no log (no replay, as leituras vêm do log em vez do hardware).
         io.updateInputs(inputs);
         Logger.processInputs("Elevator", inputs);
 
-        boolean fimDeCurso = inputs.fimDeCursoApertado;
+        boolean apertado = inputs.fimDeCursoApertado;
         posicao = inputs.posicaoRotacoes;
 
-        // Fim de curso: o elevador está no zero. Acerta o encoder e recomeça o perfil dali.
-        if (fimDeCurso) {
+        // O fim de curso de baixo só vale perto de baixo. Apertado longe daqui é leitura falsa:
+        // zerar o encoder cegaria o corte do topo, e cortar a descida soltaria o carro da gravidade.
+        boolean naJanela = Math.abs(posicao) < FIM_DE_CURSO_JANELA_ROT;
+        boolean fimDeCurso = apertado && naJanela;
+        fimDeCursoSuspeito = apertado && !naJanela;
+        alertaFimDeCurso.set(fimDeCursoSuspeito);
+        ciclosApertado = fimDeCurso ? ciclosApertado + 1 : 0;
+
+        // Apertado por ciclos seguidos: o elevador está no zero. Acerta o encoder e recomeça o perfil.
+        boolean zerou = ciclosApertado >= FIM_DE_CURSO_CICLOS;
+        if (zerou) {
             io.zerarEncoder();
             posicao = 0.0;
             pid.reset(0.0, 0.0);
@@ -122,7 +145,7 @@ public class Elevator_Sub extends SubsystemBase {
             estado = "Controlando";
             if (controleParado) {
                 // Recomeça o perfil de onde o elevador está, parado: sem tranco ao habilitar.
-                if (!fimDeCurso) pid.reset(posicao, 0.0);
+                if (!zerou) pid.reset(posicao, 0.0);
                 controleParado = false;
             }
             pid.setGoal(objetivo);              // para onde o perfil vai
@@ -141,7 +164,7 @@ public class Elevator_Sub extends SubsystemBase {
 
         double pedida = volts;
         if (!DriverStation.isDisabled()) {
-            // Fim de curso apertado: corta só o que desce (positivo). O objetivo não muda.
+            // Fim de curso apertado (na janela de baixo): corta só o que desce (positivo). O objetivo não muda.
             if (fimDeCurso && volts > 0) { volts = 0; estado = "NoFimDeCurso"; }
             // Passou do curso máximo: corta só o que sobe (negativo).
             if (posicao <= POSICAO_MAX_SUBIDA_ROT && volts < 0) { volts = 0; estado = "NoTopo"; }
@@ -152,8 +175,8 @@ public class Elevator_Sub extends SubsystemBase {
 
         // Elastic lê o SmartDashboard; o Logger grava o mesmo valor no log da partida.
         // LimitSwitch: true = solto (como sempre foi publicado).
-        SmartDashboard.putBoolean("Robot/Elevator/LimitSwitch", !fimDeCurso);
-        Logger.recordOutput("Robot/Elevator/LimitSwitch", !fimDeCurso);
+        SmartDashboard.putBoolean("Robot/Elevator/LimitSwitch", !apertado);
+        Logger.recordOutput("Robot/Elevator/LimitSwitch", !apertado);
         SmartDashboard.putNumber("Robot/Elevator/Position", posicao);
         Logger.recordOutput("Robot/Elevator/Position", posicao);
         Logger.recordOutput("Elevator/Objetivo", objetivo);
@@ -165,6 +188,7 @@ public class Elevator_Sub extends SubsystemBase {
         Logger.recordOutput("Elevator/TensaoVelocidade", velocidadeVolts);
         Logger.recordOutput("Elevator/TensaoPedida", pedida);
         Logger.recordOutput("Elevator/Estado", estado);
-        Logger.recordOutput("Elevator/FimDeCurso", fimDeCurso);
+        Logger.recordOutput("Elevator/FimDeCurso", apertado);
+        Logger.recordOutput("Elevator/FimDeCursoSuspeito", fimDeCursoSuspeito);
     }
 }

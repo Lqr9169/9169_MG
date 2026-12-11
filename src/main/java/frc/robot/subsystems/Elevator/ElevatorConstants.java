@@ -24,6 +24,15 @@ public final class ElevatorConstants {
     /** Curso máximo para subir, negativo = sobe (EQUIPE, medido no robô). */
     public static final double POSICAO_MAX_SUBIDA_ROT = -22.0;
 
+    /**
+     * Só vale o fim de curso quando o encoder está a menos disto do zero, em rotações (CÓDIGO).
+     * Uma leitura falsa do fim de curso lá em cima zeraria o encoder e deixaria o corte do topo
+     * cego (o carro bateria no limite físico); longe de baixo o sensor é ignorado e vira alerta.
+     */
+    public static final double FIM_DE_CURSO_JANELA_ROT = 1.5;
+    /** Ciclos seguidos (20 ms) com o fim de curso apertado, dentro da janela, para zerar o encoder (CÓDIGO). */
+    public static final int FIM_DE_CURSO_CICLOS = 3;
+
     // ---- controle (tensão em volts; posição em rotações do motor) ----
     /** Proporcional em volts por rotação: 0,039 (ganho antigo, saída −1..1) × 12 V (CÓDIGO). */
     public static final double KP = 0.039 * 12.0;
