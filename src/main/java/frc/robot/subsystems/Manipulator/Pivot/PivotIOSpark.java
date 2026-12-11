@@ -85,7 +85,7 @@ public class PivotIOSpark implements PivotIO {
     public void zerarEncoders() {
         encoderA.setPosition(0);
         encoderB.setPosition(0);
-        // A simulação da REV ignora o setPosition acima (no robô ele funciona): zera o sim também.
+        // Na simulação zera também o objeto de sim (garantia; o setPosition acima já basta nos testes).
         if (RobotBase.isSimulation()) {
             encoderASim.setPosition(0);
             encoderBSim.setPosition(0);

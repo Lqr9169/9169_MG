@@ -3,8 +3,8 @@ package frc.robot.simulation;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.revrobotics.sim.SparkMaxSim;
+import com.revrobotics.sim.SparkRelativeEncoderSim;
 import edu.wpi.first.math.system.plant.DCMotor;
-import frc.robot.simulation.SimConstants;
 import frc.robot.subsystems.Manipulator.Pivot.PivotIO.PivotIOInputs;
 import frc.robot.subsystems.Manipulator.Pivot.PivotIOSpark;
 import org.junit.jupiter.api.AfterEach;
@@ -43,12 +43,16 @@ class PivotIOSparkTest {
 
     @Test
     void zerarEncodersZeraOsDois() {
-        io.setTensoes(6, -6);
-        SimTestUtil.rodar(() -> io.setTensoes(6, -6), 0.5);
-        io.setTensoes(0, 0);
-        io.zerarEncoders();
+        // Põe os dois encoders longe de zero pela simulação, para o teste poder falhar.
+        new SparkRelativeEncoderSim(io.motorA()).setPosition(5);
+        new SparkRelativeEncoderSim(io.motorB()).setPosition(5);
         PivotIOInputs in = new PivotIOInputs();
-        io.updateInputs(in);
+        SimTestUtil.rodar(() -> io.updateInputs(in), 0.1);
+        assertEquals(5, in.posicaoRotacoes[0], 0.01);
+        assertEquals(5, in.posicaoRotacoes[1], 0.01);
+
+        io.zerarEncoders();
+        SimTestUtil.rodar(() -> io.updateInputs(in), 0.1);
         assertEquals(0, in.posicaoRotacoes[0], 1e-6);
         assertEquals(0, in.posicaoRotacoes[1], 1e-6);
     }
