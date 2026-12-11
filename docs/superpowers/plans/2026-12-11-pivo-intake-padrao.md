@@ -45,7 +45,7 @@
 
 ---
 
-### Tarefa 1: camada IO e constantes do pivô
+### Task 1: camada IO e constantes do pivô
 
 **Files:**
 - Create: `src/main/java/frc/robot/subsystems/Manipulator/Pivot/PivotIO.java`, `PivotIOSpark.java`
@@ -83,7 +83,7 @@
 - [ ] **Passo 4:** rodar os testes. Esperado: PASSA.
 - [ ] **Passo 5:** commit "Pivô: camada IO, constantes e SparkMax configurados no IO".
 
-### Tarefa 2: Pivot_Sub com controle em volts e comandos
+### Task 2: Pivot_Sub com controle em volts e comandos
 
 **Files:**
 - Modify: `Pivot_Sub.java` (reescrever), `commands/Tilt_CMD.java`, `commands/Rotation_CMD.java`, `RobotContainer.java`, `ComponentesLogger.java`, `EnergyLogger.java`, `simulation/RobotSim.java` (só a ligação: `c.pivotHardware.motorA()` / `motorB()`)
@@ -127,7 +127,7 @@
 - [ ] **Passo 4:** `bash ./gradlew test`. Esperado: tudo PASSA.
 - [ ] **Passo 5:** commit "Pivô: controle em volts com perfil e feedforward, limites e botão de zerar".
 
-### Tarefa 3: simulação do pivô com carga e malha fechada
+### Task 3: simulação do pivô com carga e malha fechada
 
 **Files:**
 - Modify: `simulation/PivotSimulation.java`
@@ -144,7 +144,7 @@
 - [ ] **Passo 4:** `bash ./gradlew test`. Esperado: PASSA.
 - [ ] **Passo 5:** commit "Simulação do pivô com carga na inclinação; testes de malha fechada".
 
-### Tarefa 4: intake em volts, detecção da peça e segurar
+### Task 4: intake em volts, detecção da peça e segurar
 
 **Files:**
 - Create: `subsystems/Manipulator/Intake_OutTake/IntakeIO.java`, `IntakeIOSpark.java`
@@ -188,7 +188,7 @@
 - [ ] **Passo 4:** `bash ./gradlew test`. Esperado: tudo PASSA, incluindo `IntakeSimulationTest` e `RobotSimTest`.
 - [ ] **Passo 5:** commit "Intake: camada IO em volts, peça detectada com tempo e rolo segurando a peça".
 
-### Tarefa 5: B enquanto apertado e autônomo `coleta`
+### Task 5: B enquanto apertado e autônomo `coleta`
 
 **Files:**
 - Modify: `commands/sequential_Intake.java`, `RobotContainer.java`, `NamedCommandsRegistry.java`
@@ -217,7 +217,7 @@
 - [ ] **Passo 4:** `bash ./gradlew test`. Esperado: tudo PASSA.
 - [ ] **Passo 5:** commit "Coleta: B enquanto apertado, volta ao transporte e tempo limite no autônomo".
 
-### Tarefa 6: documentação
+### Task 6: documentação
 
 **Files:** Modify: `docs/simulacao.md`
 
