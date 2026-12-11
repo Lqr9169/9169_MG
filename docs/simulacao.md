@@ -95,8 +95,14 @@ velocidade.
 **Pivô (garra com dois motores):** inclinação = (B − A) / 2 e rotação = (A + B) / 2. Limites:
 **−52..25°** na inclinação e **−10..190°** na rotação (o curso real **não foi medido**: confira no robô).
 A garra tem de estar na **posição 0 quando o robô é ligado**. Se a leitura derivar (ou se ligou com a
-garra fora do 0), ponha a garra no 0 e aperte **Pivo/ZerarAqui** no dashboard (funciona também
-desabilitado).
+garra fora do 0), ponha a garra no 0 e aperte **Pivo/ZerarAqui** no dashboard **com o robô
+desabilitado**. Habilitado, o botão não faz nada (só mostra um aviso no Driver Station): zerar com o
+controle rodando daria um tranco nos motores.
+
+O SparkMax de cada motor do pivô tem limite de corrente de **30 A** (`PivotConstants.LIMITE_CORRENTE`),
+menor que os 40 A dos outros NEO: se a garra bater no chassi ou o curso real acabar antes dos limites do
+código, o motor esquenta menos. Na simulação, com 30 A, a garra segura uma carga de até ~3,25 V
+(com 40 A segurava ~4,5 V). Só suba esse limite depois de ver no robô se ela segura a peça.
 
 **Botão B:** funciona enquanto estiver apertado. Solto **antes** de pegar a peça, a garra volta ao
 transporte. Depois que pegou a peça, a volta sempre termina, mesmo soltando o B. No autônomo
@@ -112,7 +118,9 @@ limite volta a 40 A.
 |---|---|
 | `Pivo/Inclinacao/Objetivo`, `Perfil`, `Posicao` | para onde pediu, o caminho suave até lá e onde a garra está |
 | `Pivo/Inclinacao/TensaoPID`, `TensaoIntegral`, `TensaoAtrito`, `TensaoPeso`, `TensaoVelocidade` | cada parte da tensão (a integral já está dentro da `TensaoPID`) |
-| `Pivo/Rotacao/...` | o mesmo para a rotação |
+| `Pivo/Inclinacao/Estado`, `Pivo/Rotacao/Estado` | `Desabilitado` ou `Controlando` |
+| `Pivo/Rotacao/...` | o mesmo para a rotação (sem integral nem peso) |
+| `Pivot/correnteAmps`, `Pivot/temperaturaC` | corrente e temperatura dos motores A e B |
 | `Pivo/TensaoA`, `Pivo/TensaoB` | tensão final em cada motor |
 | `Intake/Estado` | Puxando, ComPeca, Soltando ou Parado |
 | `Intake/Corrente`, `Intake/LimiteCorrente`, `Intake/TemPeca` | corrente, limite em uso e se tem peça |
@@ -121,8 +129,14 @@ As chaves antigas `Robot/Pivot/EncoderA`, `EncoderB`, `Angle_A`, `Angle_B` e `Ou
 removidas**. Se algum widget do Elastic usava essas chaves, aponte-o de novo (hoje existem
 `Robot/Pivot/RotacaoAtual` e `Robot/Pivot/InclinacaoAtual`).
 
+**Integral (o "I" do PID):** soma o erro que sobra com o tempo; se a garra fica parada um pouco
+fora do alvo (por exemplo, a peça empurrando), essa soma cresce e empurra até ela voltar. No pivô a
+integral **só age depois que o perfil chega no objetivo**: enquanto a garra se move ela fica zerada,
+para não acumular o atraso do movimento e passar do alvo no fim.
+
 **Ajustar a inclinação (`PivotConstants`):** hoje `KP_INC` 0,3, `KD_INC` 0,015, `KI_INC` 2,0,
-`IZONE_INC_GRAUS` 10° e integral limitada a ±4 V (`INTEGRAL_MAX_INC_VOLTS`). `KS_INC` e `KG_INC`
+`IZONE_INC_GRAUS` 20° (parada, a integral só soma com erro menor que isso) e integral limitada a ±4 V
+(`INTEGRAL_MAX_INC_VOLTS`). `KS_INC` e `KG_INC`
 começam em **0**. Esses ganhos vieram de uma simulação **sem atrito**, então são **estimativas**: o robô
 real pode se comportar diferente.
 
@@ -130,8 +144,22 @@ real pode se comportar diferente.
 2. Veja `Pivo/Inclinacao/Posicao` contra `Perfil` e as tensões (`TensaoPID`, `TensaoIntegral`).
 3. Para vencer o atrito, suba `KS_INC` aos poucos (por exemplo 0,1 V por vez).
 4. Para o peso da garra, suba `KG_INC` aos poucos e confira o sinal antes (veja o comentário no `Pivot_Sub`).
-5. Cuidado: em movimentos **longos** no robô real a integral pode acumular e **passar do alvo no
-   fim**. Se `TensaoIntegral` crescer muito durante o movimento, reduza `KI_INC` ou `IZONE_INC_GRAUS`.
+5. `TensaoIntegral` deve ficar em **0 durante o movimento** e só mudar depois que `Perfil` chega no
+   `Objetivo`. Se, parada, a garra balançar em volta do alvo, reduza `KI_INC`.
+
+**Antes do primeiro teste no robô (pivô e intake):**
+
+- [ ] Medir o curso real da garra **à mão** (robô desabilitado): leve até cada batente, leia
+      `Robot/Pivot/InclinacaoAtual` e `RotacaoAtual` e troque `INC_*` e `ROT_*` em `PivotConstants`
+      (com uns graus de folga antes do batente).
+- [ ] Garra na **posição 0 ao ligar** o robô (ou zerar com **Pivo/ZerarAqui**, desabilitado).
+- [ ] Reapontar os widgets do Elastic que usavam as chaves antigas (`Robot/Pivot/EncoderA`, `Angle_A`,
+      `Output*`...) para as novas.
+- [ ] Durante o teste, olhar `Pivot/temperaturaC` e `Pivot/correnteAmps` (pivô) e `Intake/Corrente`.
+- [ ] Se a peça for tirada **à mão com o robô desabilitado**, o código ainda acha que tem peça: ao
+      habilitar, o rolo gira devagar (2,4 V, 15 A) para segurá-la. Aperte **Back** (`Absolute0`) logo
+      depois de habilitar (desabilitado o botão não roda). Lembre que o Back também leva elevador,
+      inclinador e garra para a posição padrão.
 
 ## Peça no intake
 

@@ -68,10 +68,12 @@ public class IntakeIOSpark implements IntakeIO {
     public void setLimiteCorrente(int amps) {
         // Só o limite: kNoResetSafeParameters mantém o resto da configuração, e
         // kNoPersistParameters não grava na memória (ao ligar, volta o limite normal).
+        // configureAsync: roda no fundo, sem travar o ciclo de 20 ms esperando o SparkMax
+        // responder (é chamado no periodic). Se der erro, o REVLib avisa no Driver Station.
         SparkMaxConfig config = new SparkMaxConfig();
         config.smartCurrentLimit(amps);
         try {
-            motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
+            motor.configureAsync(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
         } catch (RuntimeException e) {
             DriverStation.reportError("Intake: SparkMax " + motor.getDeviceId()
                 + " recusou o limite de corrente " + amps + " A: " + e.getMessage(), false);
