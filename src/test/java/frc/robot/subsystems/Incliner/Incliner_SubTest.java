@@ -169,6 +169,47 @@ class Incliner_SubTest {
     }
 
     @Test
+    void throughBoreLendoLixoAoDesconectarNaoEstragaOEncoderDoMotor() {
+        // Visto no robô: tirar o Through Bore com o robô habilitado fazia a torre descer.
+        // Antes de virar "desconectado" ele lê lixo; o código copiava o lixo para o NEO.
+        io.bruto = 30;
+        sub.periodic(); sub.periodic();
+        habilitar(true);
+        sub.setObjetivo(30);
+        sub.periodic();
+        io.sincronizado = null;
+        io.bruto = 200;            // lixo, ainda "conectado"
+        sub.periodic();
+        assertNull(io.sincronizado, "copiou o lixo para o encoder do motor");
+        assertEquals(Incliner_Sub.FonteAngulo.ENCODER_MOTOR, sub.getFonteAngulo());
+        assertEquals(30, sub.getAnguloGraus(), 1e-9);
+        io.bruto = 120;            // continua errado, mas sem saltar: segue suspeito
+        sub.periodic();
+        assertNull(io.sincronizado);
+        assertEquals(30, sub.getAnguloGraus(), 1e-9);
+        io.conectado = false;      // agora desconectou de vez
+        sub.periodic();
+        assertEquals(Incliner_Sub.FonteAngulo.ENCODER_MOTOR, sub.getFonteAngulo());
+        assertEquals(30, sub.getAnguloGraus(), 1e-9);
+        assertTrue(Math.abs(io.volts) < 1, "segura parado: " + io.volts);
+    }
+
+    @Test
+    void throughBoreReencaixadoComLeituraCertaVoltaAComandar() {
+        io.bruto = 30;
+        sub.periodic(); sub.periodic();
+        habilitar(true);
+        sub.periodic();
+        io.bruto = 300;            // lixo
+        sub.periodic();
+        assertEquals(Incliner_Sub.FonteAngulo.ENCODER_MOTOR, sub.getFonteAngulo());
+        io.bruto = 31; io.motor = 31;   // voltou a ler certo e os dois concordam
+        sub.periodic();
+        assertEquals(Incliner_Sub.FonteAngulo.THROUGH_BORE, sub.getFonteAngulo());
+        assertEquals(31, sub.getAnguloGraus(), 1e-9);
+    }
+
+    @Test
     void passandoDoLimiteNaoEmpurraParaFora() {
         io.bruto = 40;
         sub.periodic();
@@ -195,7 +236,7 @@ class Incliner_SubTest {
         sub.setObjetivo(40);
         sub.periodic();
         assertFalse(sub.noObjetivo());
-        io.bruto = 39;
+        io.bruto = 39; io.motor = 39;   // a torre andou: os dois sensores veem
         sub.periodic();
         assertTrue(sub.noObjetivo());
     }
@@ -205,17 +246,17 @@ class Incliner_SubTest {
     @Test
     void emPeAGravidadePuxaParaTrasEDeitadaParaAFrente() {
         assertTrue(torqueGravidade(0, 0) < 0, "em pé o CG fica atrás do eixo");
-        assertTrue(torqueGravidade(80, 0) > 0, "deitada puxa para a frente");
-        // equilíbrio perto de 12° do encoder com o carro embaixo
-        assertTrue(torqueGravidade(10, 0) < 0 && torqueGravidade(14, 0) > 0);
+        assertTrue(torqueGravidade(ENCODER_HORIZONTAL_GRAUS, 0) > 0, "deitada puxa para a frente");
+        // equilíbrio perto de 15° reais (≈ 5 no encoder) com o carro embaixo
+        assertTrue(torqueGravidade(3, 0) < 0 && torqueGravidade(7, 0) > 0);
         // a tensão que segura tem o sinal contrário
         assertTrue(Incliner_Sub.tensaoGravidade(0, 0) > 0);
-        assertTrue(Incliner_Sub.tensaoGravidade(80, 0) < 0);
+        assertTrue(Incliner_Sub.tensaoGravidade(ENCODER_HORIZONTAL_GRAUS, 0) < 0);
     }
 
     @Test
     void carroEmCimaPesaMaisComATorreDeitada() {
-        assertTrue(torqueGravidade(80, 0.34) > torqueGravidade(80, 0) * 1.5);
+        assertTrue(torqueGravidade(ENCODER_HORIZONTAL_GRAUS, 0.34) > torqueGravidade(ENCODER_HORIZONTAL_GRAUS, 0) * 1.5);
         assertTrue(inercia(0.34) > inercia(0) * 2);
     }
 

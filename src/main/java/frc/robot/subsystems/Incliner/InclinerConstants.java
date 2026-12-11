@@ -23,22 +23,32 @@ public final class InclinerConstants {
     // ---- mecânica ----
     /** 3 × MAXPlanetary 5:1 + MAX 90° (1:1) + corrente 18t → 60t ≈ 416,67:1 (CAD + EQUIPE). */
     public static final double REDUCAO = 125.0 * 60.0 / 18.0;
-    /** Graus do eixo por rotação do motor (≈ 0,864°). Vai no positionConversionFactor do SparkMax. */
+    /**
+     * Graus do eixo por rotação do motor (≈ 0,864°). O SparkMax NÃO usa este número (o 15 recusou
+     * o conversion factor): o encoder dele fica em rotações e a conversão é feita no código, em
+     * InclinerIOSpark (leitura, sincronização e soft limits).
+     */
     public static final double GRAUS_POR_ROTACAO_MOTOR = 360.0 / REDUCAO;
 
-    // ---- calibração (EQUIPE) ----
-    /** Leitura com a torre totalmente em pé: 358 → −2 com sinal. */
-    public static final double ENCODER_VERTICAL_GRAUS = -2.0;
-    /** Leitura com a torre deitada na horizontal. */
-    public static final double ENCODER_HORIZONTAL_GRAUS = 80.0;
+    // ---- calibração (EQUIPE, medida com inclinômetro de celular em 11/12/2026, offset 0.729) ----
+    // Medidas (sensor → torre a partir da vertical): −8 → 0°, 38 → 60°, 67 → 89°.
+    // Entre 38 e 67 a relação é 1:1 (real = sensor + 22); a vertical destoa 14°, provável folga
+    // entre o eixo do sensor e a torre perto da vertical, onde a gravidade troca de lado.
+    // A calibração anterior (358 = em pé, 80 = horizontal) ficou velha: 80 deitava ~12° além.
+    /** Leitura com a torre totalmente em pé: 352 → −8 com sinal. */
+    public static final double ENCODER_VERTICAL_GRAUS = -8.0;
+    /** Leitura com a torre deitada na horizontal (90° − 22 = 68, pela relação 1:1 medida). */
+    public static final double ENCODER_HORIZONTAL_GRAUS = 68.0;
 
     // ---- limites ----
     /**
-     * Limites do código. Não há batente mecânico perto da vertical nem da horizontal (EQUIPE):
-     * os limites são as duas posições medidas. Qualquer objetivo fora daqui é cortado.
+     * Limites do código. Não há batente mecânico perto da vertical nem da horizontal (EQUIPE).
+     * Trás: a posição em pé medida (o lado seguro; a reta 1:1 diria −22, que passaria da vertical).
+     * Frente: 2° abaixo da horizontal, onde fica o intake (70, testado no robô).
+     * Qualquer objetivo fora daqui é cortado.
      */
     public static final double ANGULO_MIN_GRAUS = ENCODER_VERTICAL_GRAUS;
-    public static final double ANGULO_MAX_GRAUS = ENCODER_HORIZONTAL_GRAUS;
+    public static final double ANGULO_MAX_GRAUS = ENCODER_HORIZONTAL_GRAUS + 2.0;
     /**
      * Soft limits gravados no SparkMax, um pouco além dos limites do código. É a segunda camada:
      * vale mesmo se o código do robô travar ou tiver um bug.

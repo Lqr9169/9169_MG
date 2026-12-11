@@ -35,8 +35,8 @@ class ModeloRoboTest {
     void noCadATorreEstaEmPeComAGarraUmPoucoAtras() {
         // frente do robô = lado da bateria (+X do CAD); no CAD a torre está em pé, garra 9 cm atrás do eixo
         assertTrue(PIVO_GARRA.getX() < PIVO_INCLINADOR.getX(), "garra atrás do eixo: " + PIVO_GARRA);
-        // em pé = encoder 358 no sensor = −2 com sinal (medido pela equipe)
-        assertEquals(-2, BRACO_ANGULO_CAD_GRAUS, TOL);
+        // em pé = encoder 352 no sensor = −8 com sinal (medido pela equipe em 11/12)
+        assertEquals(-8, BRACO_ANGULO_CAD_GRAUS, TOL);
     }
 
     @Test
@@ -50,7 +50,7 @@ class ModeloRoboTest {
     @Test
     void aumentarOAnguloDeitaATorreELevaAGarraParaFrente() {
         Pose3d emPe = componentes(0, 0, 0, 0)[2];        // Ang_Tower3
-        Pose3d deitada = componentes(0, 80, 0, 0)[2];    // Ang_Intake
+        Pose3d deitada = componentes(0, frc.robot.subsystems.Incliner.InclinerConstants.ENCODER_HORIZONTAL_GRAUS, 0, 0)[2];
         assertTrue(deitada.getX() > emPe.getX() + 0.3, "garra vai para frente: " + emPe.getX() + " → " + deitada.getX());
         assertTrue(deitada.getZ() < emPe.getZ() - 0.3, "e desce: " + emPe.getZ() + " → " + deitada.getZ());
         double d = deitada.getTranslation().minus(PIVO_INCLINADOR).getNorm();
@@ -59,8 +59,8 @@ class ModeloRoboTest {
 
     @Test
     void torreDeitadaFazOCarroAndarParaFrente() {
-        // encoder 80 = torre deitada na horizontal (medido pela equipe)
-        Pose3d[] c = componentes(0.2, 80, 0, 0);
+        // encoder 68 = torre deitada na horizontal (medido pela equipe em 11/12)
+        Pose3d[] c = componentes(0.2, frc.robot.subsystems.Incliner.InclinerConstants.ENCODER_HORIZONTAL_GRAUS, 0, 0);
         mesmaPosicao(PIVO_INCLINADOR.plus(new Translation3d(0.2, 0, 0)), c[1].getTranslation());
         assertEquals(Math.PI / 2, c[0].getRotation().getY(), TOL);
     }
