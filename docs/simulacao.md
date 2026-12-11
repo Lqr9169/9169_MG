@@ -64,8 +64,15 @@ com a torre deitada.
 
 1. Deixe a torre **em pé** e o robô **habilitado**.
 2. No Elastic, aperte o botão **Elevator/Caracterizar**.
-3. Espere. O carro sobe devagar, depois desce, e o comando **para sozinho**. Ao terminar (ou ao
-   ser abortado ou interrompido) o carro **fica onde está**: ele não volta a nenhum objetivo antigo.
+3. Espere. O `Estado` passa por:
+   - **Posicionando**: o carro sobe até −5 rotações e espera parar (precisa de espaço para
+     descer depois; apoiado no fundo a medida não funciona);
+   - **Subindo**: a tensão sobe devagar até o carro subir de verdade;
+   - **Descendo**: a tensão diminui até ele descer de verdade;
+
+   e o comando **para sozinho**. Um passo isolado do encoder ou a folga da corrente não contam
+   como "andou". Ao terminar (ou ao ser abortado ou interrompido) o carro **fica onde está**:
+   ele não volta a nenhum objetivo antigo.
 4. Leia em **Elevator/Caracterizacao**:
    - `Estado`: deve dizer **Concluído**;
    - `KS` e `KG`: o atrito e o peso medidos, em volts (começam cada rodada como NaN, então um
@@ -77,6 +84,8 @@ Se o `Estado` disser:
 - **Recusado: torre inclinada**: a torre passou de 10° (para qualquer lado). Ponha-a em pé e tente de novo.
 - **Abortado: limite de tensão ou de curso**: passou de 6 V ou chegou perto do topo (−20
   rotações). Veja se o carro não está preso antes de tentar de novo.
+- **Abortado: não chegou na posição inicial**: em 5 s o carro não chegou (e parou) em −5
+  rotações. Veja se o elevador está ligado e livre.
 
 O log de `Elevator/` (no AdvantageScope) mostra a tensão de cada parte: PID, atrito, peso e
 velocidade.

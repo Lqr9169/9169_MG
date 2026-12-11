@@ -84,6 +84,8 @@ class ElevatorCaracterizacao_CMDTest {
                 SimConstants.ELEV_MASSA_KG * 9.81 * SimConstants.ELEV_RAIO_COROA_M / SimConstants.ELEV_REDUCAO, 0);
             double kG = SmartDashboard.getNumber("Elevator/Caracterizacao/KG", Double.NaN);
             double kS = SmartDashboard.getNumber("Elevator/Caracterizacao/KS", Double.NaN);
+            String estado = SmartDashboard.getString(ESTADO, "");
+            assertEquals("Concluído", estado);
             assertEquals(pesoModelo, kG, 0.05, "kG medido " + kG + " modelo " + pesoModelo);
             assertTrue(Math.abs(kS) < 0.05, "kS medido " + kS + " kG " + kG + " modelo " + pesoModelo);
         } finally {
@@ -96,10 +98,13 @@ class ElevatorCaracterizacao_CMDTest {
         double posicao = 0;
         double velocidade = 0;
         double volts = Double.NaN;
+        boolean fimDeCurso = false;
         @Override public void updateInputs(ElevatorIOInputs in) {
             in.posicaoRotacoes = posicao;
             in.velocidadeRotacoesPorSeg = velocidade;
+            in.fimDeCursoApertado = fimDeCurso;
         }
+        @Override public void zerarEncoder() { posicao = 0; }
         @Override public void setTensao(double v) { volts = v; }
     }
 
@@ -123,9 +128,121 @@ class ElevatorCaracterizacao_CMDTest {
         assertTrue(Math.abs(io.volts) < 1.0, "sem tensão manual, volts = " + io.volts);
     }
 
+    /** Roda a caracterização com a IO falsa parada em −5 até o fim do posicionamento. */
+    private static void posicionar(Elevator_Sub sub, ElevatorCaracterizacao_CMD cmd) {
+        for (int i = 0; i < 100 && !"Subindo".equals(SmartDashboard.getString(ESTADO, "")); i++) {
+            sub.periodic();
+            cmd.execute();
+        }
+        assertEquals("Subindo", SmartDashboard.getString(ESTADO, ""), "não terminou o posicionamento");
+    }
+
+    @Test
+    void comecaLevandoOCarroParaLongeDoFundo() {
+        // visto no robô em 11/12: começando apoiado no fim de curso, a fase de descer nunca acontecia
+        IOFalsa io = new IOFalsa();   // carro no fundo
+        io.fimDeCurso = true;
+        Elevator_Sub sub = new Elevator_Sub(io, () -> 0.0);
+        SimTestUtil.habilitar(true);
+        ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> 0.0);
+        cmd.initialize();
+        sub.periodic();
+        cmd.execute();
+        assertEquals("Posicionando", SmartDashboard.getString(ESTADO, ""));
+        assertEquals(ElevatorCaracterizacao_CMD.POSICAO_INICIO, sub.getObjetivo(), 1e-9);
+        sub.periodic();
+        assertTrue(io.volts < 0, "o controle normal sobe o carro, volts = " + io.volts);
+        cmd.end(true);
+    }
+
+    @Test
+    void naoChegarNaPosicaoInicialAborta() {
+        IOFalsa io = new IOFalsa();   // carro emperrado no fundo: nunca chega em −5
+        Elevator_Sub sub = new Elevator_Sub(io, () -> 0.0);
+        SimTestUtil.habilitar(true);
+        ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> 0.0);
+        cmd.initialize();
+        for (int i = 0; i < 1000 && !cmd.isFinished(); i++) { sub.periodic(); cmd.execute(); }
+        assertTrue(cmd.isFinished());
+        assertEquals("Abortado: não chegou na posição inicial", SmartDashboard.getString(ESTADO, ""));
+        cmd.end(false);
+    }
+
+    @Test
+    void umPassoDoEncoderNaoContaComoComecarAAndar() {
+        // visto no robô em 11/12: o encoder do NEO anda em passos de ~0,024 rot; um passo em 20 ms
+        // aparece como ~1,2 rot/s e enganava a detecção por velocidade
+        IOFalsa io = new IOFalsa();
+        io.posicao = ElevatorCaracterizacao_CMD.POSICAO_INICIO;
+        Elevator_Sub sub = new Elevator_Sub(io, () -> 0.0);
+        SimTestUtil.habilitar(true);
+        ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> 0.0);
+        cmd.initialize();
+        posicionar(sub, cmd);
+        for (int i = 0; i < 20; i++) { sub.periodic(); cmd.execute(); }
+        io.posicao -= 0.024;   // um passo para cima, com pico de velocidade
+        io.velocidade = -1.2;
+        sub.periodic(); cmd.execute();
+        io.velocidade = 0;
+        for (int i = 0; i < 5; i++) { sub.periodic(); cmd.execute(); }
+        assertEquals("Subindo", SmartDashboard.getString(ESTADO, ""), "um passo do encoder não é movimento");
+        // agora anda de verdade: 0,3 rot para cima
+        double tensaoAntes = -io.volts;
+        io.posicao -= 0.3;
+        sub.periodic(); cmd.execute();
+        assertEquals("Descendo", SmartDashboard.getString(ESTADO, ""));
+        assertEquals(tensaoAntes, SmartDashboard.getNumber("Elevator/Caracterizacao/SubirV", Double.NaN), 0.02);
+        cmd.end(true);
+    }
+
+    @Test
+    void folgaNaoViraMedida() {
+        // visto no robô em 11/12: o carro "andou" ~0,05 rot com 0,33 V e parou — folga da corrente
+        IOFalsa io = new IOFalsa();
+        io.posicao = ElevatorCaracterizacao_CMD.POSICAO_INICIO;
+        Elevator_Sub sub = new Elevator_Sub(io, () -> 0.0);
+        SimTestUtil.habilitar(true);
+        ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> 0.0);
+        cmd.initialize();
+        posicionar(sub, cmd);
+        for (int i = 0; i < 20; i++) { sub.periodic(); cmd.execute(); }
+        io.posicao -= 0.07;                       // folga: anda um pouco e para
+        for (int i = 0; i < 50; i++) { sub.periodic(); cmd.execute(); }   // 1 s parado
+        for (int i = 0; i < 20; i++) { sub.periodic(); cmd.execute(); }
+        double tensaoDoMovimento = -io.volts;     // agora sim começa a andar
+        for (int i = 0; i < 4; i++) { io.posicao -= 0.1; sub.periodic(); cmd.execute(); }
+        assertEquals("Descendo", SmartDashboard.getString(ESTADO, ""));
+        double subirV = SmartDashboard.getNumber("Elevator/Caracterizacao/SubirV", Double.NaN);
+        assertEquals(tensaoDoMovimento, subirV, 0.02, "mediu a folga em vez do movimento");
+        cmd.end(true);
+    }
+
+    @Test
+    void descerContaAPartirDoPontoMaisAlto() {
+        // ao trocar de fase o carro ainda sobe um pouco antes de parar e descer
+        IOFalsa io = new IOFalsa();
+        io.posicao = ElevatorCaracterizacao_CMD.POSICAO_INICIO;
+        Elevator_Sub sub = new Elevator_Sub(io, () -> 0.0);
+        SimTestUtil.habilitar(true);
+        ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> 0.0);
+        cmd.initialize();
+        posicionar(sub, cmd);
+        for (int i = 0; i < 30; i++) { sub.periodic(); cmd.execute(); }
+        io.posicao -= 0.35;                       // subiu: passa para "Descendo"
+        sub.periodic(); cmd.execute();
+        assertEquals("Descendo", SmartDashboard.getString(ESTADO, ""));
+        io.posicao -= 0.4;                        // embalado, sobe mais um pouco
+        sub.periodic(); cmd.execute();
+        io.posicao += 0.35;                       // volta 0,35 do ponto mais alto, mas fica acima do início da fase
+        sub.periodic(); cmd.execute();
+        assertEquals("Concluído", SmartDashboard.getString(ESTADO, ""));
+        cmd.end(false);
+    }
+
     @Test
     void abortaPorTensaoMaiorQueOLimite() {
         IOFalsa io = new IOFalsa();   // carro emperrado: nunca anda
+        io.posicao = ElevatorCaracterizacao_CMD.POSICAO_INICIO;
         Elevator_Sub sub = new Elevator_Sub(io, () -> 0.0);
         SimTestUtil.habilitar(true);
         ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> 0.0);
