@@ -102,7 +102,25 @@ controle rodando daria um tranco nos motores.
 O SparkMax de cada motor do pivô tem limite de corrente de **30 A** (`PivotConstants.LIMITE_CORRENTE`),
 menor que os 40 A dos outros NEO: se a garra bater no chassi ou o curso real acabar antes dos limites do
 código, o motor esquenta menos. Na simulação, com 30 A, a garra segura uma carga de até ~3,25 V
-(com 40 A segurava ~4,5 V). Só suba esse limite depois de ver no robô se ela segura a peça.
+no motor (3,5 V já não segura). Esse máximo quase não depende da redução: parado, cada 1 V de carga
+pede ~9 A no NEO. Mas, com a redução nova (~13,8:1), os mesmos volts no motor são ~3,6× mais torque
+na garra do que eram com a antiga. Só suba esse limite depois de ver no robô se ela segura a peça.
+
+**Redução do pivô (`PivotGearBoxA/B`):** em 11/12 cada motor ganhou um estágio a mais: agora é
+MAXPlanetary 5:1 + 4:1 (o cartucho "4:1" é **3,61:1** de verdade; planetário, não inverte o sentido).
+Os valores no código são uma **ESTIMATIVA**: a medida antiga × 3,61 (A = 3,8095 × 3,61 ≈ **13,75**,
+B = 3,8333 × 3,61 ≈ **13,84**). Com isso a garra fica ~3,6× mais lenta e mais forte; a velocidade
+livre dela cai para ~2470 °/s (os perfis usam 90 °/s na inclinação e 180 °/s na rotação, bem abaixo).
+O `KV_*` sai da redução sozinho. **Meça de novo** assim, com o robô desabilitado:
+
+1. Ponha a garra na posição 0 e, no **REV Hardware Client**, zere a posição do encoder dos SparkMax
+   **17 (A)** e **18 (B)**.
+2. Incline a garra **90° à mão**. O A deve ir para ≈ −x rotações e o B para ≈ +x (sinais opostos).
+   Volte ao 0 e **gire** a garra 90°: os dois devem andar com o **mesmo sinal**. (Se o curso da
+   inclinação não chegar a 90°, use a rotação de 90°.)
+3. Redução = rotações lidas / 0,25 (90° = 0,25 volta da saída). Faça para o A e para o B e troque
+   `PivotGearBoxA` e `PivotGearBoxB` em `PivotConstants`, marcando a origem como EQUIPE.
+4. Rode `bash ./gradlew test` de novo: os ganhos foram achados na simulação com a estimativa.
 
 **Botão B:** funciona enquanto estiver apertado. Solto **antes** de pegar a peça, a garra volta ao
 transporte. Depois que pegou a peça, a volta sempre termina, mesmo soltando o B. No autônomo
@@ -134,11 +152,15 @@ fora do alvo (por exemplo, a peça empurrando), essa soma cresce e empurra até 
 integral **só age depois que o perfil chega no objetivo**: enquanto a garra se move ela fica zerada,
 para não acumular o atraso do movimento e passar do alvo no fim.
 
-**Ajustar a inclinação (`PivotConstants`):** hoje `KP_INC` 0,3, `KD_INC` 0,015, `KI_INC` 2,0,
+**Ajustar a inclinação (`PivotConstants`):** hoje `KP_INC` 0,3, `KD_INC` 0,003, `KI_INC` 1,0,
 `IZONE_INC_GRAUS` 20° (parada, a integral só soma com erro menor que isso) e integral limitada a ±4 V
 (`INTEGRAL_MAX_INC_VOLTS`). `KS_INC` e `KG_INC`
-começam em **0**. Esses ganhos vieram de uma simulação **sem atrito**, então são **estimativas**: o robô
-real pode se comportar diferente.
+começam em **0**. Na rotação, `KP_ROT` = 0,0015 × 12 × 3,61 ≈ 0,065 (o ganho antigo × 3,61, para a
+garra responder como antes com a redução nova) e `KS_ROT` 0,3. Esses ganhos foram refeitos em 11/12
+para a redução nova (com a antiga eram `KD_INC` 0,015, `KI_INC` 2,0 e `KP_ROT` 0,018; com a redução
+nova o `KD_INC` 0,015 faz a garra oscilar). Na sim, KP e KD ±30% continuam passando nos testes. Eles
+vieram de uma simulação **sem atrito** e de uma redução **estimada**, então são **estimativas**: o
+robô real pode se comportar diferente.
 
 1. Teste com a garra segura, mexendo **um ganho por vez** e em passos pequenos.
 2. Veja `Pivo/Inclinacao/Posicao` contra `Perfil` e as tensões (`TensaoPID`, `TensaoIntegral`).
@@ -152,6 +174,7 @@ real pode se comportar diferente.
 - [ ] Medir o curso real da garra **à mão** (robô desabilitado): leve até cada batente, leia
       `Robot/Pivot/InclinacaoAtual` e `RotacaoAtual` e troque `INC_*` e `ROT_*` em `PivotConstants`
       (com uns graus de folga antes do batente).
+- [ ] Medir a **redução nova** do pivô (17 e 18) com o passo a passo acima e trocar `PivotGearBoxA/B`.
 - [ ] Garra na **posição 0 ao ligar** o robô (ou zerar com **Pivo/ZerarAqui**, desabilitado).
 - [ ] Reapontar os widgets do Elastic que usavam as chaves antigas (`Robot/Pivot/EncoderA`, `Angle_A`,
       `Output*`...) para as novas.
@@ -188,6 +211,7 @@ Cada número diz de onde veio: CAD, EQUIPE, CÓDIGO ou **ESTIMATIVA**. Meça e c
 | `ELEV_ALTURA_MAX_M` | 0,40 m | curso total do elevador |
 | `INC_OFFSET_HORIZONTAL_GRAUS` | 0° | leia `Robot/Incliner/Angle` com o braço na horizontal |
 | `INC_MIN_GRAUS` / `INC_MAX_GRAUS` | 15° / 90° | ângulos dos batentes do braço |
+| `PIVO_REDUCAO_A` / `_B` (= `PivotGearBoxA/B`) | ~13,75 / ~13,84 (ESTIMATIVA) | encoders 17/18 com a garra girada 90° à mão (ver "Pivô e intake") |
 | `PIVO_INERCIA` | 0,02 kg·m² | CAD da garra (momento de inércia em torno do eixo) |
 | `INTAKE_REDUCAO`, `INTAKE_INERCIA`, `INTAKE_TEMPO_PEGAR_S` | 1, 0,0005, 0,25 s | redução do intake e tempo real para a peça entrar |
 
