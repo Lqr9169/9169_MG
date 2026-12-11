@@ -1,8 +1,64 @@
 package frc.robot.subsystems.Elevator;
 
+/**
+ * Números do elevador. Cada valor diz de onde veio:
+ * CAD (Onshape), EQUIPE (medido/informado), CÓDIGO ou ESTIMATIVA.
+ *
+ * Posição e objetivo ficam em rotações do motor (encoder interno do NEO líder, sem conversion
+ * factor), com sinal: 0 = elevador embaixo, negativo = subindo. Subir = tensão negativa.
+ */
+public final class ElevatorConstants {
+    private ElevatorConstants() {}
 
-public class ElevatorConstants {
-    
+    // ---- CAN e DIO ----
+    /** SparkMax líder (CÓDIGO, já estava no robô). */
     public static final int Elev_ME = 13;
+    /** SparkMax seguidor, invertido (CÓDIGO, já estava no robô). */
     public static final int Elev_MD = 14;
+    /** Fim de curso de baixo no DIO 1; apertado = elevador no zero (CÓDIGO, já estava no robô). */
+    public static final int FIM_DE_CURSO_DIO = 1;
+
+    // ---- limites (rotações do motor) ----
+    /** Posição com o elevador embaixo, no fim de curso (CÓDIGO). */
+    public static final double POSICAO_MIN_ROT = 0.0;
+    /** Curso máximo para subir, negativo = sobe (EQUIPE, medido no robô). */
+    public static final double POSICAO_MAX_SUBIDA_ROT = -22.0;
+
+    // ---- controle (tensão em volts; posição em rotações do motor) ----
+    /** Proporcional em volts por rotação: 0,039 (ganho antigo, saída −1..1) × 12 V (CÓDIGO). */
+    public static final double KP = 0.039 * 12.0;
+    /** Integral: não usado (ESTIMATIVA). */
+    public static final double KI = 0.0;
+    /** Derivativo: não usado (ESTIMATIVA). */
+    public static final double KD = 0.0;
+    /** Volts para vencer o atrito estático (ESTIMATIVA, ajustar no robô). */
+    public static final double KS = 0.3;
+    /**
+     * Volts para segurar o elevador parado, no módulo da gravidade. Conta: 7,2 kg de carga,
+     * coroa 18T #25, redução 9:1, 2 NEO (CAD + EQUIPE). O log de 11/12 segurou com ~2% em −19,4
+     * (EQUIPE). Valor inicial 0,2 V (ESTIMATIVA).
+     */
+    public static final double KG = 0.2;
+    /** Volts por rot/s do motor: 12 V a 5676 rpm, a rotação livre do NEO (CÓDIGO). */
+    public static final double KV = 12.0 / (5676.0 / 60.0);
+    /** Velocidade máxima do perfil, rot/s do motor (ESTIMATIVA). */
+    public static final double VELOCIDADE_MAX = 60.0;
+    /** Aceleração máxima do perfil, rot/s² do motor (ESTIMATIVA). */
+    public static final double ACELERACAO_MAX = 200.0;
+    /** Tensão máxima aplicada ao motor, 70% de 12 V (CÓDIGO). */
+    public static final double TENSAO_MAX = 8.4;
+    /** Erro aceito para considerar que chegou, em rotações do motor (ESTIMATIVA). */
+    public static final double TOLERANCIA_ROT = 0.5;
+    /** Perto do objetivo (dentro desta banda) o KS não é aplicado, para não vibrar (ESTIMATIVA). */
+    public static final double BANDA_MORTA_KS_ROT = 0.15;
+
+    /**
+     * Tensão que compensa o peso. O elevador sobe com tensão negativa, então a compensação é
+     * negativa; com a torre deitando, a gravidade ao longo do elevador diminui com o cosseno.
+     *
+     * @param inclinacaoFisicaGraus inclinação da torre a partir da vertical (0 = em pé)
+     */
+    public static double tensaoPeso(double inclinacaoFisicaGraus) {
+        return -KG * Math.cos(Math.toRadians(inclinacaoFisicaGraus));
+    }
 }
