@@ -64,15 +64,17 @@ com a torre deitada.
 
 1. Deixe a torre **em pé** e o robô **habilitado**.
 2. No Elastic, aperte o botão **Elevator/Caracterizar**.
-3. Espere. O carro sobe devagar, depois desce, e o comando **para sozinho**.
+3. Espere. O carro sobe devagar, depois desce, e o comando **para sozinho**. Ao terminar (ou ao
+   ser abortado ou interrompido) o carro **fica onde está**: ele não volta a nenhum objetivo antigo.
 4. Leia em **Elevator/Caracterizacao**:
    - `Estado`: deve dizer **Concluído**;
-   - `KS` e `KG`: o atrito e o peso medidos, em volts;
+   - `KS` e `KG`: o atrito e o peso medidos, em volts (começam cada rodada como NaN, então um
+     Recusado ou Abortado nunca mostra números de rodadas antigas);
    - `SubirV` e `DescerV`: as tensões em que o carro começou a subir e a descer.
 5. Coloque os valores em `ElevatorConstants.KS` e `ElevatorConstants.KG` e teste o elevador.
 
 Se o `Estado` disser:
-- **Recusado: torre inclinada**: a torre passou de 10°. Ponha-a em pé e tente de novo.
+- **Recusado: torre inclinada**: a torre passou de 10° (para qualquer lado). Ponha-a em pé e tente de novo.
 - **Abortado: limite de tensão ou de curso**: passou de 6 V ou chegou perto do topo (−20
   rotações). Veja se o carro não está preso antes de tentar de novo.
 
@@ -109,7 +111,7 @@ Cada número diz de onde veio: CAD, EQUIPE, CÓDIGO ou **ESTIMATIVA**. Meça e c
 **Limitação conhecida:** a física do inclinador ainda trata a torre como vertical, com a carga
 igual à altura do carro. No CAD é o contrário: o inclinador (no chassi) gira a torre inteira, e o
 elevador sobe inclinado, levando só o carro e a garra. O desenho 3D já segue o CAD; a física do
-inclinador fica para uma próxima correção. (O peso do elevador já segue a inclinação; veja abaixo.)
+inclinador fica para uma próxima correção. (O peso do elevador já segue a inclinação; veja a seção "Elevador: inclinação da torre e caracterização", acima.)
 
 Os testes (`bash ./gradlew test`) conferem os sentidos e as unidades de cada mecanismo.
 Rode-os depois de mudar a física.

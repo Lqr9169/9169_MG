@@ -54,7 +54,8 @@ public class ElevatorCaracterizacao_CMD extends Command {
         subirV = 0.0;
         descerV = 0.0;
         terminou = false;
-        if (inclinacaoFisicaGraus.getAsDouble() > INCLINACAO_MAX_GRAUS) {
+        limparResultados();
+        if (Math.abs(inclinacaoFisicaGraus.getAsDouble()) > INCLINACAO_MAX_GRAUS) {
             fase = Fase.FIM;
             terminou = true;
             publicarEstado("Recusado: torre inclinada");
@@ -112,8 +113,19 @@ public class ElevatorCaracterizacao_CMD extends Command {
 
     @Override
     public void end(boolean interrupted) {
+        // Sem isto, ao soltar o modo manual o controle iria sozinho até um objetivo antigo.
+        // O carro fica onde está.
+        elevador.setObjetivo(elevador.getPosicao());
         elevador.setTensaoManual(null);
         if (interrupted) publicarEstado("Interrompido");
+    }
+
+    /** Resultados velhos somem a cada rodada: NaN = "sem medida" (um 0 pareceria uma medida). */
+    private void limparResultados() {
+        for (String nome : new String[] {"KS", "KG", "SubirV", "DescerV"}) {
+            SmartDashboard.putNumber(CHAVE + nome, Double.NaN);
+            Logger.recordOutput(CHAVE + nome, Double.NaN);
+        }
     }
 
     private void publicarEstado(String estado) {

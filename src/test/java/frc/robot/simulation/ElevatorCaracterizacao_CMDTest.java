@@ -90,4 +90,105 @@ class ElevatorCaracterizacao_CMDTest {
             io.close();
         }
     }
+
+    /** Elevador com IO falsa: posição e velocidade escolhidas pelo teste; guarda a última tensão. */
+    private static class IOFalsa implements ElevatorIO {
+        double posicao = 0;
+        double velocidade = 0;
+        double volts = Double.NaN;
+        @Override public void updateInputs(ElevatorIOInputs in) {
+            in.posicaoRotacoes = posicao;
+            in.velocidadeRotacoesPorSeg = velocidade;
+        }
+        @Override public void setTensao(double v) { volts = v; }
+    }
+
+    private static final String ESTADO = "Elevator/Caracterizacao/Estado";
+
+    @Test
+    void abortaPorPosicaoPertoDoTopo() {
+        IOFalsa io = new IOFalsa();
+        Elevator_Sub sub = new Elevator_Sub(io, () -> 0.0);
+        SimTestUtil.habilitar(true);
+        ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> 0.0);
+        cmd.initialize();
+        io.posicao = -20.5;
+        sub.periodic();
+        cmd.execute();
+        assertTrue(cmd.isFinished());
+        assertEquals("Abortado: limite de tensão ou de curso", SmartDashboard.getString(ESTADO, ""));
+        cmd.end(false);
+        sub.periodic();
+        assertEquals(-20.5, sub.getObjetivo(), 1e-9);
+        assertTrue(Math.abs(io.volts) < 1.0, "sem tensão manual, volts = " + io.volts);
+    }
+
+    @Test
+    void abortaPorTensaoMaiorQueOLimite() {
+        IOFalsa io = new IOFalsa();   // carro emperrado: nunca anda
+        Elevator_Sub sub = new Elevator_Sub(io, () -> 0.0);
+        SimTestUtil.habilitar(true);
+        ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> 0.0);
+        cmd.initialize();
+        int max = (int) Math.round(30.0 / 0.02);
+        for (int i = 0; i < max && !cmd.isFinished(); i++) {
+            sub.periodic();
+            cmd.execute();
+        }
+        assertTrue(cmd.isFinished(), "não abortou");
+        assertEquals("Abortado: limite de tensão ou de curso", SmartDashboard.getString(ESTADO, ""));
+        assertTrue(Math.abs(io.volts) <= 6.1, "volts = " + io.volts);
+        cmd.end(false);
+        // modo manual solto: o controle volta (tensão deixa de ser a da rampa) e o carro fica onde está
+        sub.periodic();
+        assertEquals(sub.getPosicao(), sub.getObjetivo(), 1e-9);
+        assertTrue(Math.abs(io.volts) < 1.0, "volts = " + io.volts);
+    }
+
+    @Test
+    void fimDaCaracterizacaoDeixaOCarroOndeEsta() {
+        IOFalsa io = new IOFalsa();
+        io.posicao = -5;
+        Elevator_Sub sub = new Elevator_Sub(io, () -> 0.0);
+        SimTestUtil.habilitar(true);
+        sub.periodic();
+        sub.setObjetivo(-18);   // objetivo antigo, longe
+        ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> 0.0);
+        cmd.initialize();
+        for (int i = 0; i < 10; i++) { sub.periodic(); cmd.execute(); }
+        io.posicao = -5.3;
+        sub.periodic();
+        cmd.end(true);   // interrompido
+        assertEquals(-5.3, sub.getObjetivo(), 1e-9);
+        sub.periodic();
+        assertTrue(Math.abs(io.volts) < 1.0, "o controle não pode ir ao objetivo antigo, volts = " + io.volts);
+    }
+
+    @Test
+    void resultadosVelhosSomemNaProximaRodada() {
+        SmartDashboard.putNumber("Elevator/Caracterizacao/KS", 0.42);
+        SmartDashboard.putNumber("Elevator/Caracterizacao/KG", 0.31);
+        SmartDashboard.putNumber("Elevator/Caracterizacao/SubirV", 0.7);
+        SmartDashboard.putNumber("Elevator/Caracterizacao/DescerV", -0.1);
+        Elevator_Sub sub = new Elevator_Sub(new IOFalsa(), () -> 45.0);
+        SimTestUtil.habilitar(true);
+        ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> 45.0);
+        cmd.initialize();
+        assertEquals("Recusado: torre inclinada", SmartDashboard.getString(ESTADO, ""));
+        for (String k : new String[] {"KS", "KG", "SubirV", "DescerV"}) {
+            assertTrue(Double.isNaN(SmartDashboard.getNumber("Elevator/Caracterizacao/" + k, 0.0)), k);
+        }
+        cmd.end(false);
+    }
+
+    @Test
+    void recusaTorreInclinadaParaOsDoisLados() {
+        Elevator_Sub sub = new Elevator_Sub(new IOFalsa(), () -> -30.0);
+        SimTestUtil.habilitar(true);
+        ElevatorCaracterizacao_CMD cmd = new ElevatorCaracterizacao_CMD(sub, () -> -30.0);
+        cmd.initialize();
+        assertTrue(cmd.isFinished());
+        assertEquals("Recusado: torre inclinada", SmartDashboard.getString(ESTADO, ""));
+        cmd.end(false);
+    }
 }
