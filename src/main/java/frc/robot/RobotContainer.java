@@ -23,7 +23,7 @@ import frc.robot.commands.OutTake_CMD;
 import frc.robot.commands.sequential_Intake;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
-import frc.robot.subsystems.limelight_Sub;
+import frc.robot.subsystems.Limelight_Sub;
 import frc.robot.subsystems.Elevator.Elevator_Sub;
 import frc.robot.subsystems.Incliner.InclinerIO;
 import frc.robot.subsystems.Incliner.InclinerIOSpark;
@@ -72,7 +72,6 @@ public class RobotContainer {
     // e grava no log qual autônomo foi escolhido em cada partida.
     private final LoggedDashboardChooser<Command> autoChooser;
 
-    private final limelight_Sub limelight = new limelight_Sub();
 
     private boolean robotCentricMode = false;
     private boolean autonomousMode = false;
@@ -86,6 +85,7 @@ public class RobotContainer {
         public final Incliner_Sub InclinerSub;
         /** SparkMax e Through Bore do inclinador (só EnergyLogger e simulação usam). Nulo no replay. */
         public final InclinerIOSpark inclinerHardware;
+        private final Limelight_Sub limelight_Sub;
 
     // NAMEDCOMMANDS //
         private final NamedCommandsRegistry namedCommandsRegistry;
@@ -101,6 +101,7 @@ public class RobotContainer {
             InclinerSub = new Incliner_Sub(
                 inclinerHardware != null ? inclinerHardware : new InclinerIO() {},
                 () -> ModeloRobo.alturaDoEncoder(ElevatorSub.getPosicao()));
+            limelight_Sub = new Limelight_Sub();
 
         // NAMEDCOMMANDS //
             namedCommandsRegistry = 
@@ -184,7 +185,7 @@ public class RobotContainer {
         // COLETA //
             joystick.b().onTrue(
                 new sequential_Intake(
-                    PivotSub, Constants.Inc_Intake, Constants.Rot0,
+                    PivotSub, Constants.Inc_Intake, Constants.Rot180,
                     In_Out_Sub, In_Out_Constants.Speed_Intake,
                     InclinerSub, Constants.Ang_Intake,
                     ElevatorSub, Constants.Elev_Default
@@ -209,7 +210,7 @@ public class RobotContainer {
             );
 
 
-            joystick.leftBumper().and(joystick.rightBumper()).onTrue(Commands.runOnce(() -> {limelight.snapShot();}));
+            joystick.leftBumper().and(joystick.rightBumper()).onTrue(limelight_Sub.snapshotCommand());
 
         //////////////////////////////////////////////////////////////////////////
          
