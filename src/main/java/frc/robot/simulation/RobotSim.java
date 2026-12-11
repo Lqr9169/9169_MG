@@ -71,7 +71,7 @@ public class RobotSim {
         boolean pedido = SmartDashboard.getBoolean("Sim/TemPeca", temPecaPublicado);
         if (pedido != temPecaPublicado) intake.setTemPeca(pedido);
 
-        elevador.update(dtSegundos, tensaoBateria);
+        elevador.update(dtSegundos, tensaoBateria, InclinerConstants.anguloFisico(inclinador.getAnguloGraus()));
         inclinador.update(dtSegundos, tensaoBateria, elevador.getAlturaMetros());
         pivo.update(dtSegundos, tensaoBateria);
         intake.update(dtSegundos, tensaoBateria);
