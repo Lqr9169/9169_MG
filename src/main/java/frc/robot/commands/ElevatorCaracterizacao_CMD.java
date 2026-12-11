@@ -181,8 +181,8 @@ public class ElevatorCaracterizacao_CMD extends Command {
     public void end(boolean interrupted) {
         // Sem isto, ao soltar o modo manual o controle iria sozinho até um objetivo antigo.
         // O carro fica onde está.
-        elevador.setObjetivo(elevador.getPosicao());
-        elevador.setTensaoManual(null);
+        // Vale também se ele parou no meio do "Posicionando" (perfil ainda andando).
+        elevador.segurarAqui();
         if (interrupted) publicarEstado("Interrompido");
     }
 

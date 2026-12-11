@@ -77,6 +77,16 @@ public class Elevator_Sub extends SubsystemBase {
 
     public double getObjetivo() { return objetivo; }
 
+    /**
+     * Para onde estiver, no controle normal: objetivo = posição atual, sem tensão manual, e o
+     * perfil recomeça daqui parado (sem isto, um perfil que ainda estava andando daria um empurrão).
+     */
+    public void segurarAqui() {
+        objetivo = MathUtil.clamp(posicao, POSICAO_MAX_SUBIDA_ROT, POSICAO_MIN_ROT);
+        tensaoManual = null;
+        controleParado = true;
+    }
+
     /** Posição do encoder do elevador em rotações do motor (negativo = subindo). */
     public double getPosicao() { return posicao; }
 

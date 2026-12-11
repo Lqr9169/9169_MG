@@ -40,14 +40,18 @@ public final class ElevatorConstants {
     public static final double KI = 0.0;
     /** Derivativo: não usado (ESTIMATIVA). */
     public static final double KD = 0.0;
-    /** Volts para vencer o atrito estático (ESTIMATIVA, ajustar no robô). */
-    public static final double KS = 0.3;
+    /**
+     * Volts para vencer o atrito estático. EQUIPE: caracterização no robô em 11/12 (torre em pé),
+     * subir 0,75 V e descer 0,18 V → kS = 0,285. Na simulação a medida sai ~0,05 V acima do real.
+     */
+    public static final double KS = 0.285;
     /**
      * Volts para segurar o elevador parado, no módulo da gravidade. Conta: 7,2 kg de carga,
      * coroa 18T #25, redução 9:1, 2 NEO (CAD + EQUIPE). O log de 11/12 segurou com ~2% em −19,4
-     * (EQUIPE). Valor inicial 0,2 V (ESTIMATIVA).
+     * (EQUIPE). Valor inicial era 0,2 V pela conta; a caracterização no robô em 11/12 (torre em
+     * pé, log akit_26-12-11_17-04-24) mediu 0,465 V (EQUIPE).
      */
-    public static final double KG = 0.2;
+    public static final double KG = 0.465;
     /** Volts por rot/s do motor: 12 V a 5676 rpm, a rotação livre do NEO (CÓDIGO). */
     public static final double KV = 12.0 / (5676.0 / 60.0);
     /** Velocidade máxima do perfil, rot/s do motor (ESTIMATIVA). */
