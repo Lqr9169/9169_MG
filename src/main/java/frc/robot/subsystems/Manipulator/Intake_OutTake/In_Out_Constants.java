@@ -22,4 +22,11 @@ public class In_Out_Constants {
     public static final double TEMPO_PECA_S = 0.1;
     /** ESTIMATIVA: ao ligar o rolo há um pico de corrente; este começo não conta. */
     public static final double TEMPO_IGNORAR_PARTIDA_S = 0.25;
+
+    /**
+     * ESTIMATIVA: limite de corrente enquanto segura a peça. Segurando, o rolo fica travado pela
+     * peça (motor parado) o resto da partida: com 2,4 V um NEO parado puxaria ~21 A sem parar e
+     * esquentaria. 15 A ainda aperta a peça; nos outros estados volta o limite normal (40 A).
+     */
+    public static final int LIMITE_CORRENTE_SEGURAR_AMPS = 15;
 }

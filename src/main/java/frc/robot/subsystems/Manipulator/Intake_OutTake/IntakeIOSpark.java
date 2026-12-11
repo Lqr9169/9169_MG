@@ -64,6 +64,20 @@ public class IntakeIOSpark implements IntakeIO {
         motor.setVoltage(volts);
     }
 
+    @Override
+    public void setLimiteCorrente(int amps) {
+        // Só o limite: kNoResetSafeParameters mantém o resto da configuração, e
+        // kNoPersistParameters não grava na memória (ao ligar, volta o limite normal).
+        SparkMaxConfig config = new SparkMaxConfig();
+        config.smartCurrentLimit(amps);
+        try {
+            motor.configure(config, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters);
+        } catch (RuntimeException e) {
+            DriverStation.reportError("Intake: SparkMax " + motor.getDeviceId()
+                + " recusou o limite de corrente " + amps + " A: " + e.getMessage(), false);
+        }
+    }
+
     // Acesso ao hardware só para o EnergyLogger e a simulação. O subsistema não usa.
     public SparkMax motor() { return motor; }
 

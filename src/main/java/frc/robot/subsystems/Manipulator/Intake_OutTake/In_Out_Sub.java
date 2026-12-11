@@ -6,6 +6,7 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.Constants;
 import org.littletonrobotics.junction.Logger;
 
 
@@ -40,6 +41,8 @@ public class In_Out_Sub extends SubsystemBase{
     private double tempoPuxando = 0;
     /** Tempo seguido com corrente acima do limite, em segundos (contado no periodic). */
     private double tempoCorrenteAlta = 0;
+    /** Último limite de corrente mandado à IO. Começa no normal, que o IntakeIOSpark já configura. */
+    private int limiteEnviado = Constants.LIMITE_CORRENTE_SPARK;
 
     public In_Out_Sub(IntakeIO io){
         this.io = io;
@@ -123,6 +126,14 @@ public class In_Out_Sub extends SubsystemBase{
             }
         }
 
+        // Limite de corrente: baixo segurando a peça, normal no resto. Só manda quando muda
+        // (configurar o SparkMax a cada ciclo ocuparia o CAN à toa).
+        int limite = estado.equals("ComPeca") ? LIMITE_CORRENTE_SEGURAR_AMPS : Constants.LIMITE_CORRENTE_SPARK;
+        if (limite != limiteEnviado) {
+            io.setLimiteCorrente(limite);
+            limiteEnviado = limite;
+        }
+
         // Desabilitado, nada de tensão (a peça continua marcada).
         double volts = desabilitado ? 0 : tensaoPedida;
         io.setTensao(volts);
@@ -137,5 +148,6 @@ public class In_Out_Sub extends SubsystemBase{
         Logger.recordOutput("Intake/TensaoPedida", volts);
         Logger.recordOutput("Intake/Corrente", corrente);
         Logger.recordOutput("Intake/TemPeca", temPeca);
+        Logger.recordOutput("Intake/LimiteCorrente", limiteEnviado);
     }
 }

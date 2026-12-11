@@ -30,4 +30,7 @@ public interface IntakeIO {
 
     /** Manda tensão ao motor do rolo, em volts (positivo puxa, negativo solta). */
     default void setTensao(double volts) {}
+
+    /** Troca o limite de corrente do motor, em ampères (sem gravar na memória do SparkMax). */
+    default void setLimiteCorrente(int amps) {}
 }

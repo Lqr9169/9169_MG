@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.wpilibj.simulation.DriverStationSim;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import frc.robot.Constants;
 import frc.robot.commands.Intake_CMD;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,12 +22,15 @@ class In_Out_SubTest {
     static class IOFalsa implements IntakeIO {
         double corrente = 0;
         double volts = Double.NaN;
+        /** Cada limite de corrente recebido, na ordem. */
+        final java.util.List<Integer> limites = new java.util.ArrayList<>();
 
         @Override public void updateInputs(IntakeIOInputs in) {
             in.correnteAmps = corrente;
             in.tensaoAplicadaVolts = Double.isNaN(volts) ? 0 : volts;
         }
         @Override public void setTensao(double v) { volts = v; }
+        @Override public void setLimiteCorrente(int amps) { limites.add(amps); }
     }
 
     private IOFalsa io;
@@ -170,6 +174,79 @@ class In_Out_SubTest {
         assertEquals(Tensao_Hold, io.volts, 1e-9);
     }
 
+    /** Puxa e faz a peça entrar (corrente alta depois da partida). */
+    private void pegarPeca() {
+        sub.puxar(Tensao_Intake);
+        ciclos(15, 13);
+        assertTrue(ciclos(5, 30));
+    }
+
+    @Test
+    void segurandoUsaLimiteBaixoSoUmaVez() {
+        pegarPeca();
+        assertEquals(java.util.List.of(LIMITE_CORRENTE_SEGURAR_AMPS), io.limites,
+            "ao pegar a peça, o limite baixo vai uma vez à IO");
+        ciclos(50, 13);
+        assertEquals(1, io.limites.size(), "o limite não pode ser reenviado a cada ciclo");
+    }
+
+    @Test
+    void soltarVoltaAoLimiteNormal() {
+        pegarPeca();
+        sub.soltar(Tensao_Outtake);
+        ciclos(5, 0);
+        assertEquals(java.util.List.of(LIMITE_CORRENTE_SEGURAR_AMPS, Constants.LIMITE_CORRENTE_SPARK), io.limites);
+    }
+
+    @Test
+    void pararVoltaAoLimiteNormal() {
+        pegarPeca();
+        sub.parar();
+        ciclos(5, 0);
+        assertEquals(java.util.List.of(LIMITE_CORRENTE_SEGURAR_AMPS, Constants.LIMITE_CORRENTE_SPARK), io.limites);
+    }
+
+    @Test
+    void limparPecaVoltaAoLimiteNormal() {
+        pegarPeca();
+        sub.limparPeca();
+        ciclos(5, 0);
+        assertEquals(java.util.List.of(LIMITE_CORRENTE_SEGURAR_AMPS, Constants.LIMITE_CORRENTE_SPARK), io.limites);
+    }
+
+    @Test
+    void puxarDeNovoVoltaAoLimiteNormal() {
+        pegarPeca();
+        sub.puxar(Tensao_Intake);
+        ciclos(5, 13);
+        assertEquals(java.util.List.of(LIMITE_CORRENTE_SEGURAR_AMPS, Constants.LIMITE_CORRENTE_SPARK), io.limites);
+    }
+
+    @Test
+    void semPecaNaoMexeNoLimite() {
+        sub.puxar(Tensao_Intake);
+        ciclos(30, 13);
+        sub.parar();
+        ciclos(5, 0);
+        assertTrue(io.limites.isEmpty(), "sem peça o limite normal (já configurado) não precisa ser reenviado");
+    }
+
+    @Test
+    void intakeInterrompidoSemPecaDeixaZero() {
+        CommandScheduler cs = CommandScheduler.getInstance();
+        sub.setDefaultCommand(sub.comandoSegurar());
+        var coleta = new Intake_CMD(sub, Tensao_Intake);
+        cs.schedule(coleta);
+        io.corrente = 13;
+        for (int i = 0; i < 10; i++) cs.run();
+        assertEquals(Tensao_Intake, io.volts, 1e-9);
+
+        cs.cancel(coleta);
+        for (int i = 0; i < 3; i++) cs.run();
+        assertEquals(0, io.volts, 1e-9, "interrompido sem peça, o rolo tem de parar");
+        assertFalse(sub.temPeca());
+    }
+
     @Test
     void constantesEmVolts() {
         assertEquals(6.0, Tensao_Intake, 1e-9);
@@ -179,5 +256,6 @@ class In_Out_SubTest {
         assertEquals(26, LIMITE_PECA_AMPS, 1e-9);
         assertEquals(0.1, TEMPO_PECA_S, 1e-9);
         assertEquals(0.25, TEMPO_IGNORAR_PARTIDA_S, 1e-9);
+        assertEquals(15, LIMITE_CORRENTE_SEGURAR_AMPS);
     }
 }
