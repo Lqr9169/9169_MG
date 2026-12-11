@@ -53,6 +53,43 @@ Funciona igual **na simulação, conectado ao robô e no `.wpilog` depois da par
 para o lado errado, troque o sinal de `SINAL_ROTACAO_GARRA` / `SINAL_INCLINACAO_GARRA` em
 `ModeloRobo`. Se o CAD mudar, gere tudo de novo com `tools/modelo-3d` (ver o README de lá).
 
+## Elevador: inclinação da torre e caracterização
+
+**O que mudou na simulação:** a torre pode estar em pé ou deitada. O peso do carro agora conta
+como **peso × cos(inclinação)**: em pé (0°) ele puxa tudo; deitada (90°) não puxa o carro ao
+longo do trilho. O controle do robô usa a mesma conta, então o elevador não tenta subir sozinho
+com a torre deitada.
+
+**Medir kS e kG no robô (torre em pé):**
+
+1. Deixe a torre **em pé** e o robô **habilitado**.
+2. No Elastic, aperte o botão **Elevator/Caracterizar**.
+3. Espere. O `Estado` passa por:
+   - **Posicionando**: o carro sobe até −5 rotações e espera parar (precisa de espaço para
+     descer depois; apoiado no fundo a medida não funciona);
+   - **Subindo**: a tensão sobe devagar até o carro subir de verdade;
+   - **Descendo**: a tensão diminui até ele descer de verdade;
+
+   e o comando **para sozinho**. Um passo isolado do encoder ou a folga da corrente não contam
+   como "andou". Ao terminar (ou ao ser abortado ou interrompido) o carro **fica onde está**:
+   ele não volta a nenhum objetivo antigo.
+4. Leia em **Elevator/Caracterizacao**:
+   - `Estado`: deve dizer **Concluído**;
+   - `KS` e `KG`: o atrito e o peso medidos, em volts (começam cada rodada como NaN, então um
+     Recusado ou Abortado nunca mostra números de rodadas antigas);
+   - `SubirV` e `DescerV`: as tensões em que o carro começou a subir e a descer.
+5. Coloque os valores em `ElevatorConstants.KS` e `ElevatorConstants.KG` e teste o elevador.
+
+Se o `Estado` disser:
+- **Recusado: torre inclinada**: a torre passou de 10° (para qualquer lado). Ponha-a em pé e tente de novo.
+- **Abortado: limite de tensão ou de curso**: passou de 6 V ou chegou perto do topo (−20
+  rotações). Veja se o carro não está preso antes de tentar de novo.
+- **Abortado: não chegou na posição inicial**: em 5 s o carro não chegou (e parou) em −5
+  rotações. Veja se o elevador está ligado e livre.
+
+O log de `Elevator/` (no AdvantageScope) mostra a tensão de cada parte: PID, atrito, peso e
+velocidade.
+
 ## Peça no intake
 
 - Coletando (saída > 0,3) por 0,25 s, a peça "entra": a roda trava, a corrente sobe até 40 A e o
@@ -80,9 +117,10 @@ Cada número diz de onde veio: CAD, EQUIPE, CÓDIGO ou **ESTIMATIVA**. Meça e c
 | `PIVO_INERCIA` | 0,02 kg·m² | CAD da garra (momento de inércia em torno do eixo) |
 | `INTAKE_REDUCAO`, `INTAKE_INERCIA`, `INTAKE_TEMPO_PEGAR_S` | 1, 0,0005, 0,25 s | redução do intake e tempo real para a peça entrar |
 
-**Limitação conhecida:** a física ainda trata o elevador como vertical, carregando o inclinador.
-No CAD é o contrário: o inclinador (no chassi) gira a torre inteira, e o elevador sobe inclinado,
-levando só o carro e a garra. O desenho 3D já segue o CAD; a física fica para uma próxima correção.
+**Limitação conhecida:** a física do inclinador ainda trata a torre como vertical, com a carga
+igual à altura do carro. No CAD é o contrário: o inclinador (no chassi) gira a torre inteira, e o
+elevador sobe inclinado, levando só o carro e a garra. O desenho 3D já segue o CAD; a física do
+inclinador fica para uma próxima correção. (O peso do elevador já segue a inclinação; veja a seção "Elevador: inclinação da torre e caracterização", acima.)
 
 Os testes (`bash ./gradlew test`) conferem os sentidos e as unidades de cada mecanismo.
 Rode-os depois de mudar a física.

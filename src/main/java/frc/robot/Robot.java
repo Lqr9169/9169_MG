@@ -9,7 +9,6 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.simulation.RobotSim;
 import frc.robot.simulation.SimConstants;
-import frc.robot.subsystems.Elevator.ElevatorConstants;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -36,10 +35,6 @@ public class Robot extends LoggedRobot {
         // GLOBAL CONFIG
             private final SparkMaxConfig globalConfig;
 
-        // ELEVATOR CONFIG //
-            private final SparkMaxConfig LeaderElv;
-            private final SparkMaxConfig FollowElv;
-
         // PIVOT CONFIG 1 //
             private final SparkMaxConfig Pivot1;
 
@@ -61,10 +56,6 @@ public class Robot extends LoggedRobot {
 
             // GLOBAL CONFIG
                 globalConfig = new SparkMaxConfig();
-
-            // ELEVATOR CONFIG //
-                LeaderElv = new SparkMaxConfig();
-                FollowElv = new SparkMaxConfig();
 
             // PIVOT CONFIG 1 //
                 Pivot1 = new SparkMaxConfig();
@@ -124,24 +115,7 @@ public class Robot extends LoggedRobot {
                     .smartCurrentLimit(Constants.LIMITE_CORRENTE_SPARK)
                     .idleMode(IdleMode.kBrake);
 
-            // ELEVATOR CONFIG //
-                LeaderElv.apply(globalConfig);
-
-                container.ElevatorSub.Elevator_SPKE.configure(
-                    LeaderElv, 
-                    ResetMode.kResetSafeParameters, 
-                    PersistMode.kPersistParameters
-                );
-
-                FollowElv
-                    .apply(globalConfig)
-                    .follow(ElevatorConstants.Elev_ME, true);
-
-                container.ElevatorSub.Elevator_SPKD.configure(
-                    FollowElv, 
-                    ResetMode.kResetSafeParameters, 
-                    PersistMode.kPersistParameters
-                );
+            // ELEVATOR CONFIG: fica em ElevatorIOSpark //
 
             // INCLINER CONFIG: fica em InclinerIOSpark (junto com os soft limits) //
 

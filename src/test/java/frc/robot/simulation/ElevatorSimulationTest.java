@@ -30,7 +30,7 @@ class ElevatorSimulationTest {
         fimDeCurso.close();
     }
 
-    private void passo() { sim.update(DT, 12.0); }
+    private void passo() { sim.update(DT, 12.0, 0.0); }
 
     @Test
     void subirComSaidaNegativa() {
@@ -58,8 +58,28 @@ class ElevatorSimulationTest {
         assertFalse(fimDeCurso.get());
         SimTestUtil.desabilitar();
         sim.setAlturaMetros(0.10);
-        sim.update(1e-4, 12.0);
+        sim.update(1e-4, 12.0, 0.0);
         assertTrue(fimDeCurso.get());
+    }
+
+    @Test
+    void deitadoOPesoNaoPuxa() {
+        sim.setAlturaMetros(0.2);
+        SimTestUtil.habilitar(true);
+        SimTestUtil.rodar(() -> sim.update(DT, 12.0, 90.0), 1.0);
+        assertEquals(0.2, sim.getAlturaMetros(), 0.005);
+    }
+
+    @Test
+    void emMovimentoPuxaMenosCorrenteQueParado() {
+        sim.setAlturaMetros(0.1);
+        SimTestUtil.habilitar(true);
+        spark.set(-0.3);
+        sim.update(DT, 12.0, 90.0);
+        double parado = sim.getCorrenteAmps();
+        for (int i = 0; i < 20; i++) sim.update(DT, 12.0, 90.0);
+        assertTrue(sim.getAlturaMetros() > 0.1 && sim.getAlturaMetros() < ELEV_ALTURA_MAX_M - 0.01, "altura " + sim.getAlturaMetros());
+        assertTrue(sim.getCorrenteAmps() < parado * 0.9, "parado " + parado + " movendo " + sim.getCorrenteAmps());
     }
 
     @Test
