@@ -86,6 +86,11 @@ public class In_Out_Sub extends SubsystemBase{
         return temPeca;
     }
 
+    /** Estado do rolo: Puxando, ComPeca, Soltando ou Parado (o mesmo de Intake/Estado). */
+    public String getEstado() {
+        return estado;
+    }
+
     /** Esquece a peça e para o rolo (reset, Absolute0). */
     public void limparPeca() {
         temPeca = false;

@@ -222,8 +222,10 @@ public class RobotContainer {
                 );
      
         // COLETA //
-            joystick.b().onTrue(
-                new sequential_Intake(
+            // Enquanto apertado: vai até a peça. Com a peça, ou ao soltar o B antes, a garra e o
+            // inclinador voltam à posição de transporte (a volta não depende mais do botão).
+            joystick.b().whileTrue(
+                sequential_Intake.coletaTeleop(
                     PivotSub, Constants.Inc_Intake, Constants.Rot0,
                     In_Out_Sub, In_Out_Constants.Tensao_Intake,
                     InclinerSub, Constants.Ang_Intake,

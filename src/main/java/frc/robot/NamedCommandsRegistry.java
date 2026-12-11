@@ -62,8 +62,9 @@ public class NamedCommandsRegistry {
 
     private void Collects_and_Holds() {
 
+        // Até a peça com tempo limite (sem botão no autônomo), depois volta ao transporte.
         NamedCommands.registerCommand("coleta",
-            new sequential_Intake(
+            sequential_Intake.coletaAutonomo(
                 PivotSub, Constants.Inc_Intake, Constants.Rot180,
                 In_Out_Sub, In_Out_Constants.Tensao_Intake,
                 InclinerSub, Constants.Ang_Intake,
