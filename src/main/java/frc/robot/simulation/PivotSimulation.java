@@ -21,6 +21,16 @@ public class PivotSimulation {
         b = new Lado(motorB, PIVO_REDUCAO_B);
     }
 
+    /**
+     * Carga externa equivalente empurrando a inclinação (como a peça): soma −volts ao lado A e
+     * +volts ao lado B, então volts positivos empurram a inclinação para cima. Fica ligada até
+     * ser trocada; 0 desliga.
+     */
+    public void setCargaInclinacaoVolts(double volts) {
+        a.cargaVolts = -volts;
+        b.cargaVolts = volts;
+    }
+
     public void update(double dtSegundos, double tensaoBateria) {
         a.update(dtSegundos, tensaoBateria);
         b.update(dtSegundos, tensaoBateria);
@@ -37,6 +47,7 @@ public class PivotSimulation {
         private final SparkMaxSim sparkSim;
         private final double reducao;
         private final DCMotorSim motor;
+        double cargaVolts = 0.0;   // tensão equivalente da carga externa neste lado
 
         Lado(SparkMax spark, double reducao) {
             spark.getEncoder();   // cria o encoder simulado da REV
@@ -49,7 +60,7 @@ public class PivotSimulation {
         void update(double dt, double vbus) {
             double rpmMotor = motor.getAngularVelocityRPM() * reducao;
             sparkSim.iterate(rpmMotor, vbus, dt);
-            motor.setInputVoltage(sparkSim.getAppliedOutput() * vbus);
+            motor.setInputVoltage(sparkSim.getAppliedOutput() * vbus + cargaVolts);
             motor.update(dt);
             double rotacoesMotor = motor.getAngularPositionRotations() * reducao;
             sparkSim.getRelativeEncoderSim().setPosition(rotacoesMotor);

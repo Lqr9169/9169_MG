@@ -1,0 +1,54 @@
+package frc.robot.simulation;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import frc.robot.commands.Rotation_CMD;
+import frc.robot.subsystems.Manipulator.Pivot.PivotIOSpark;
+import frc.robot.subsystems.Manipulator.Pivot.Pivot_Sub;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** O pivô inteiro na simulação: subsistema + SparkMax configurados + física dos dois lados, com carga da peça. */
+class PivotMalhaFechadaTest {
+    private PivotIOSpark io;
+    private PivotSimulation fisica;
+    private Pivot_Sub sub;
+
+    @BeforeEach
+    void setUp() {
+        SimTestUtil.iniciarHal();
+        SimTestUtil.desabilitar();
+        io = new PivotIOSpark(SimTestUtil.novoIdCan(), SimTestUtil.novoIdCan());
+        fisica = new PivotSimulation(io.motorA(), io.motorB());
+        sub = new Pivot_Sub(io, () -> 0.0);
+    }
+
+    @AfterEach
+    void tearDown() {
+        CommandScheduler.getInstance().cancelAll();
+        CommandScheduler.getInstance().unregisterAllSubsystems();
+        io.close();
+    }
+
+    private void passo() {
+        sub.periodic();
+        fisica.update(SimConstants.DT, 12.0);
+    }
+
+    @Test
+    void rotacaoVaiEVolta() {
+        SimTestUtil.rodar(this::passo, 0.2);
+        SimTestUtil.habilitar(true);
+        Rotation_CMD ida = new Rotation_CMD(sub, 180);
+        CommandScheduler.getInstance().schedule(ida);
+        SimTestUtil.rodar(() -> { CommandScheduler.getInstance().run(); fisica.update(SimConstants.DT, 12.0); }, 3.0);
+        assertFalse(CommandScheduler.getInstance().isScheduled(ida), "ida não terminou, rotação " + sub.getRotacao());
+
+        Rotation_CMD volta = new Rotation_CMD(sub, 0);
+        CommandScheduler.getInstance().schedule(volta);
+        SimTestUtil.rodar(() -> { CommandScheduler.getInstance().run(); fisica.update(SimConstants.DT, 12.0); }, 3.0);
+        assertFalse(CommandScheduler.getInstance().isScheduled(volta), "volta não terminou, rotação " + sub.getRotacao());
+    }
+}
