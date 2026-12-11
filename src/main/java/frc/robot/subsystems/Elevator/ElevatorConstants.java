@@ -34,8 +34,15 @@ public final class ElevatorConstants {
     public static final int FIM_DE_CURSO_CICLOS = 3;
 
     // ---- controle (tensão em volts; posição em rotações do motor) ----
-    /** Proporcional em volts por rotação: 0,039 (ganho antigo, saída −1..1) × 12 V (CÓDIGO). */
-    public static final double KP = 0.039 * 12.0;
+    /**
+     * Proporcional em volts por rotação (EQUIPE + simulação, 11/12). Era 0,47 (o 0,039 antigo × 12 V):
+     * fraco demais para corrigir o feedforward imperfeito — no robô o carro andava mais rápido que o
+     * perfil subindo e passava 1,2–1,9 rot do alvo (log akit_26-12-11_17-22-14). Na simulação,
+     * com um erro de feedforward parecido, 1,5 reduziu a passagem de 0,58 para 0,35 rot sem oscilar;
+     * 2,5 seria melhor lá, mas sem folga e atrito na simulação preferimos um valor moderado.
+     * Se o carro tremer em volta do alvo no robô, diminua.
+     */
+    public static final double KP = 1.5;
     /** Integral: não usado (ESTIMATIVA). */
     public static final double KI = 0.0;
     /** Derivativo: não usado (ESTIMATIVA). */
