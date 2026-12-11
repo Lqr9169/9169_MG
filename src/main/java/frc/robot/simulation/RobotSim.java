@@ -63,7 +63,7 @@ public class RobotSim {
             c.elevatorHardware.lider(), new DIOSim(c.elevatorHardware.fimDeCurso()),
             c.inclinerHardware.lider(), new DutyCycleEncoderSim(c.inclinerHardware.encoder()),
             c.pivotHardware.motorA(), c.pivotHardware.motorB(),
-            c.In_Out_Sub.Manipulator_SPK);
+            c.intakeHardware.motor());
     }
 
     public void update(double dtSegundos) {

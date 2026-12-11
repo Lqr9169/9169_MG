@@ -1,13 +1,25 @@
 package frc.robot.subsystems.Manipulator.Intake_OutTake;
 
 
+/**
+ * Constantes do rolo da garra. Cada valor diz de onde veio: CÓDIGO (valor que já estava no
+ * código e funcionava no robô) ou ESTIMATIVA (ponto de partida, a ajustar com o log).
+ */
 public class In_Out_Constants {
     
-    public static final int Intake_Motor = 19;
+    public static final int Intake_Motor = 19;   // CÓDIGO: ID de CAN do SparkMax do rolo
 
-    public static final double Speed_Intake = 0.5;
-    //public static final double Speed_Intake2 = 0.15;
-    public static final double Speed_Outtake = -0.6;
-    public static final double Speed_OuttakeT = -0.2;
-    public static final double Speed_Hold = 0.2;
+    // Tensões do rolo, em volts. CÓDIGO: as frações de antes (Speed_*) × 12 V.
+    public static final double Tensao_Intake = 6.0;     // CÓDIGO: 0,5 × 12 (puxar a peça)
+    public static final double Tensao_Outtake = -7.2;   // CÓDIGO: −0,6 × 12 (soltar na matriz)
+    public static final double Tensao_OuttakeT = -2.4;  // CÓDIGO: −0,2 × 12 (soltar na torre)
+    public static final double Tensao_Hold = 2.4;       // CÓDIGO: 0,2 × 12 (segurar a peça)
+
+    // Detecção da peça: a peça trava o rolo e a corrente sobe.
+    /** CÓDIGO: corrente que indica peça (o Intake_CMD já usava 26 A). */
+    public static final double LIMITE_PECA_AMPS = 26;
+    /** ESTIMATIVA: a corrente tem de ficar acima do limite por este tempo seguido. */
+    public static final double TEMPO_PECA_S = 0.1;
+    /** ESTIMATIVA: ao ligar o rolo há um pico de corrente; este começo não conta. */
+    public static final double TEMPO_IGNORAR_PARTIDA_S = 0.25;
 }

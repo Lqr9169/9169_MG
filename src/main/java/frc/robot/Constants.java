@@ -28,7 +28,7 @@ public class Constants {
 
     /** ID CAN do PDH (REV). 1 e o padrao de fabrica; confira no REV Hardware Client. */
     public static final int PDH_ID = 1;
-    /** smartCurrentLimit aplicado a todos os SparkMax (globalConfig em Robot.robotInit). */
+    /** smartCurrentLimit aplicado a todos os SparkMax (configurado em cada IOSpark). */
     public static final int LIMITE_CORRENTE_SPARK = 40;
 
   // POSITIONS //

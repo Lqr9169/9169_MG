@@ -6,19 +6,20 @@ import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Sub;
 
 
+/** Liga o rolo ao contrário (em volts) por 0,2 s: a peça sai e deixa de ser "tem peça". */
 public class OutTake_CMD extends Command {
 
   private final In_Out_Sub In_Out_Sub;
 
-  private double velo_Out;
+  private final double volts;
 
   private Timer time;
   
-  public OutTake_CMD(In_Out_Sub In_Out_Sub, double velo_Out) {
+  public OutTake_CMD(In_Out_Sub In_Out_Sub, double volts) {
 
     this.In_Out_Sub = In_Out_Sub;
 
-    this.velo_Out = velo_Out;
+    this.volts = volts;
 
     time = new Timer();
 
@@ -31,7 +32,7 @@ public class OutTake_CMD extends Command {
     time.stop();
     time.reset();
 
-    In_Out_Sub.In_Out_VOID(velo_Out);
+    In_Out_Sub.soltar(volts);
 
     time.start();
   }
@@ -42,7 +43,7 @@ public class OutTake_CMD extends Command {
   @Override
   public void end(boolean interrupted) {
 
-    In_Out_Sub.Manipulator_SPK.stopMotor();
+    In_Out_Sub.parar();
 
     time.stop();
   }

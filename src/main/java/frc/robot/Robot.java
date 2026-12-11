@@ -1,10 +1,6 @@
 package frc.robot;
 
 
-import com.revrobotics.PersistMode;
-import com.revrobotics.ResetMode;
-import com.revrobotics.spark.config.SparkMaxConfig;
-import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.simulation.RobotSim;
@@ -30,14 +26,6 @@ public class Robot extends LoggedRobot {
     private ComponentesLogger componentesLogger;
     private RobotSim robotSim;   // só existe na simulação
 
-    // CONFIGS //
-
-        // GLOBAL CONFIG
-            private final SparkMaxConfig globalConfig;
-
-        // IN_OUT CONFIG //
-            private final SparkMaxConfig In_Out;
-
     public Robot() {
 
         // O gravador precisa estar ligado ANTES de criar os subsistemas,
@@ -45,14 +33,6 @@ public class Robot extends LoggedRobot {
         iniciarLogger();
 
         container = new RobotContainer();
-
-        // CONFIGS //
-
-            // GLOBAL CONFIG
-                globalConfig = new SparkMaxConfig();
-
-            // IN_OUT CONFIG //
-                In_Out = new SparkMaxConfig();
     }
 
     /**
@@ -97,11 +77,6 @@ public class Robot extends LoggedRobot {
     public void robotInit() {
         
         // CONFIGS //
-        
-            // GLOBAL CONFIG //
-                globalConfig
-                    .smartCurrentLimit(Constants.LIMITE_CORRENTE_SPARK)
-                    .idleMode(IdleMode.kBrake);
 
             // ELEVATOR CONFIG: fica em ElevatorIOSpark //
 
@@ -109,15 +84,7 @@ public class Robot extends LoggedRobot {
 
             // PIVOT CONFIG: fica em PivotIOSpark //
 
-            // IN_OUT CONFIG //
-                In_Out
-                    .apply(globalConfig);
-
-                container.In_Out_Sub.Manipulator_SPK.configure(
-                    In_Out, 
-                    ResetMode.kResetSafeParameters, 
-                    PersistMode.kPersistParameters
-                );
+            // IN_OUT CONFIG: fica em IntakeIOSpark //
 
         // Depois de todos os configure, para o log registrar a configuracao que ficou de fato nos SparkMax.
         // No replay não há PDH nem motores para ler: a energia já está no log original.
