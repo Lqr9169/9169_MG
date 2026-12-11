@@ -11,12 +11,6 @@ public final class SimConstants {
     /** Período do loop do robô (s). */
     public static final double DT = 0.02;
 
-    // ---- massas que o elevador carrega ----
-    /** Inclinador completo (CAD). */
-    public static final double INC_MASSA_KG = 4.19;
-    /** Garra diferencial: pivô + intake (CAD, documento "Garra Diferencial"). */
-    public static final double GARRA_MASSA_KG = 6.94;
-
     // ---- elevador (SparkMax 13 + seguidor 14) ----
     /** Passo da corrente #25 (m). */
     public static final double PASSO_CORRENTE_25_M = 0.00635;
@@ -26,42 +20,32 @@ public final class SimConstants {
     public static final double ELEV_RAIO_COROA_M = 18 * PASSO_CORRENTE_25_M / (2 * Math.PI);
     /** Quanto o carro sobe por rotação do motor: 1,27 cm (EQUIPE). */
     public static final double ELEV_METROS_POR_ROTACAO = 18 * PASSO_CORRENTE_25_M / ELEV_REDUCAO;
-    /** Carro do elevador sem o que vai nele. ESTIMATIVA. */
-    public static final double ELEV_MASSA_CARRO_KG = 2.0;
-    /** Massa que sobe: carro + inclinador + garra. */
-    public static final double ELEV_MASSA_KG = ELEV_MASSA_CARRO_KG + INC_MASSA_KG + GARRA_MASSA_KG;
+    /**
+     * Massa que sobe: carro + garra (CAD, tools/modelo-3d/massas_cad.py). O inclinador NÃO sobe:
+     * ele fica no chassi e gira a torre. A simulação trata o elevador como vertical; com a torre
+     * inclinada o peso ao longo dela é menor (× cos), então o sim exagera um pouco a carga.
+     */
+    public static final double ELEV_MASSA_KG = frc.robot.subsystems.Incliner.InclinerConstants.MOVEL_MASSA_KG;
     /** Curso máximo. ESTIMATIVA ("Mat3" = −26,7 rot ≈ 0,34 m). */
     public static final double ELEV_ALTURA_MAX_M = 0.40;
     /** Abaixo desta altura o fim de curso (DIO 1) fica apertado. */
     public static final double ELEV_FIM_DE_CURSO_M = 0.005;
 
     // ---- inclinador (SparkMax 15 + seguidor 16, Through Bore no DIO 0) ----
-    /** 3 × MAXPlanetary 5:1 + MAX 90° (1:1) + corrente 18t → 60t ≈ 416,67:1 (CAD + EQUIPE). */
-    public static final double INC_REDUCAO = 125.0 * 60.0 / 18.0;
-    /** Centro de massa do inclinador até o eixo (CAD, junta "Revolute 1"). */
-    public static final double INC_CG_M = 0.176;
-    /** Centro da garra até o eixo do inclinador (EQUIPE). */
-    public static final double GARRA_DISTANCIA_M = 0.55148;
-    /** Momento de inércia em torno do eixo: inclinador + garra na ponta (kg·m²). */
-    public static final double INC_MOMENTO_INERCIA =
-        INC_MASSA_KG * INC_CG_M * INC_CG_M + GARRA_MASSA_KG * GARRA_DISTANCIA_M * GARRA_DISTANCIA_M;
+    // Redução, massas, centros de massa e calibração ficam em InclinerConstants (o robô usa os mesmos).
     /**
-     * Comprimento "equivalente" para o SingleJointedArmSim, que supõe uma barra uniforme
-     * (gravidade = 3g/(2L)·cos θ). Com este L, o torque de gravidade fica igual ao real:
-     * g · (m_inc·r_inc + m_garra·r_garra).
+     * Batentes da simulação (graus do encoder com sinal). Não há batente perto da vertical nem da
+     * horizontal (EQUIPE): −30 e 100 são só para o sim não dar a volta. ESTIMATIVA.
      */
-    public static final double INC_BRACO_EQUIVALENTE_M =
-        3 * INC_MOMENTO_INERCIA / (2 * (INC_MASSA_KG * INC_CG_M + GARRA_MASSA_KG * GARRA_DISTANCIA_M));
+    public static final double INC_BATENTE_TRAS_GRAUS = -30;
+    public static final double INC_BATENTE_FRENTE_GRAUS = 100;
     /**
-     * Ângulo do encoder (graus do código) com o braço deitado na horizontal para a frente. ESTIMATIVA
-     * (o modelo 3D usa a mesma suposição: encoder 0 = horizontal na frente).
+     * Atrito da caixa visto no eixo (N·m). ESTIMATIVA: segura a torre perto da vertical (onde o
+     * peso dá ~8 N·m) mas não deitada (~30 N·m ou mais).
      */
-    public static final double INC_OFFSET_HORIZONTAL_GRAUS = 0.0;
-    /** Batentes do braço na simulação (graus do código). ESTIMATIVA (posições usadas: 23° a 80°). */
-    public static final double INC_MIN_GRAUS = 15;
-    public static final double INC_MAX_GRAUS = 90;
-    /** Onde o braço começa na simulação (Constants.Ang_Default). */
-    public static final double INC_INICIAL_GRAUS = 45;
+    public static final double INC_ATRITO_NM = 10.0;
+    /** Onde a torre começa na simulação: em pé (Constants.Ang_Tower3). */
+    public static final double INC_INICIAL_GRAUS = 0;
 
     // ---- pivô diferencial (SparkMax 17 e 18) ----
     /** Rotações do motor por volta da saída (CÓDIGO, PivotConstants). */

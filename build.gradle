@@ -1,6 +1,7 @@
 plugins {
     id "java"
     id "edu.wpi.first.GradleRIO" version "2026.2.1"
+    id "com.peterabeles.gversion" version "1.10"
 }
 
 java {
@@ -52,8 +53,13 @@ def includeDesktopSupport = true
 
 // Defining my dependencies. In this case, WPILib (+ friends), and vendor libraries.
 // Also defines JUnit 5.
+// AdvantageKit: a versão vem do vendordep, para os dois nunca ficarem diferentes.
+def akitJson = new groovy.json.JsonSlurper().parseText(new File(projectDir.getAbsolutePath() + "/vendordeps/AdvantageKit.json").text)
+
 dependencies {
     annotationProcessor wpi.java.deps.wpilibAnnotations()
+    // Gera as classes ...AutoLogged a partir de @AutoLog (camadas IO dos mecanismos).
+    annotationProcessor "org.littletonrobotics.akit:akit-autolog:$akitJson.version"
     implementation wpi.java.deps.wpilib()
     implementation wpi.java.vendor.java()
 
@@ -100,6 +106,18 @@ jar {
 deployArtifact.jarTask = jar
 wpi.java.configureExecutableTasks(jar)
 wpi.java.configureTestTasks(test)
+
+// Gera BuildConstants.java com o commit, o branch e se havia mudanças não commitadas.
+// O Robot grava isso no log: dá para saber exatamente qual código rodou em cada partida.
+project.compileJava.dependsOn(createVersionFile)
+gversion {
+    srcDir       = "src/main/java/"
+    classPackage = "frc.robot"
+    className    = "BuildConstants"
+    dateFormat   = "yyyy-MM-dd HH:mm:ss z"
+    timeZone     = "America/Sao_Paulo"
+    indent       = "  "
+}
 
 // Configure string concat to always inline compile
 tasks.withType(JavaCompile) {

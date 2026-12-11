@@ -15,7 +15,7 @@ import edu.wpi.first.wpilibj.util.Color8Bit;
 import frc.robot.ModeloRobo;
 import frc.robot.RobotContainer;
 import frc.robot.subsystems.Elevator.Elevator_Sub;
-import frc.robot.subsystems.Incliner.Incliner_Sub;
+import frc.robot.subsystems.Incliner.InclinerConstants;
 
 /**
  * Junta a simulação dos mecanismos: bateria, os quatro mecanismos e o que o AdvantageScope mostra.
@@ -37,6 +37,8 @@ public class RobotSim {
     private final Mechanism2d mecanismo = new Mechanism2d(1.0, 1.4);
     private final MechanismLigament2d braco, garra;
     private boolean temPecaPublicado;
+    /** Do eixo do inclinador à garra, com o carro embaixo (CAD). */
+    private static final double DISTANCIA_EIXO_GARRA_M = ModeloRobo.PIVO_INCLINADOR.getDistance(ModeloRobo.PIVO_GARRA);
 
     public RobotSim(SparkMax elevador, DIOSim fimDeCurso, SparkMax inclinador, DutyCycleEncoderSim encoderInclinador,
                     SparkMax pivoA, SparkMax pivoB, SparkMax intake) {
@@ -49,7 +51,7 @@ public class RobotSim {
         var base = mecanismo.getRoot("base", 0.3, 0.0);
         var suporte = base.append(new MechanismLigament2d("suporte", ModeloRobo.PIVO_INCLINADOR.getZ(), 90, 10,
             new Color8Bit(120, 120, 120)));
-        braco = suporte.append(new MechanismLigament2d("braco", GARRA_DISTANCIA_M, 0, 8, new Color8Bit(37, 99, 235)));
+        braco = suporte.append(new MechanismLigament2d("braco", DISTANCIA_EIXO_GARRA_M, 0, 8, new Color8Bit(37, 99, 235)));
         garra = braco.append(new MechanismLigament2d("garra", 0.12, 0, 6, new Color8Bit(234, 88, 12)));
         SmartDashboard.putData("Mecanismos", mecanismo);
         temPecaPublicado = this.intake.temPeca();
@@ -60,7 +62,7 @@ public class RobotSim {
     public static RobotSim doContainer(RobotContainer c) {
         return new RobotSim(
             c.ElevatorSub.Elevator_SPKE, new DIOSim(Elevator_Sub.LimitSwitch),
-            c.InclinerSub.Angle_SPKE, new DutyCycleEncoderSim(Incliner_Sub.encoder),
+            c.inclinerHardware.lider(), new DutyCycleEncoderSim(c.inclinerHardware.encoder()),
             c.PivotSub.Pivot1, c.PivotSub.Pivot2,
             c.In_Out_Sub.Manipulator_SPK);
     }
@@ -71,7 +73,7 @@ public class RobotSim {
         if (pedido != temPecaPublicado) intake.setTemPeca(pedido);
 
         elevador.update(dtSegundos, tensaoBateria);
-        inclinador.update(dtSegundos, tensaoBateria);
+        inclinador.update(dtSegundos, tensaoBateria, elevador.getAlturaMetros());
         pivo.update(dtSegundos, tensaoBateria);
         intake.update(dtSegundos, tensaoBateria);
 
@@ -86,9 +88,9 @@ public class RobotSim {
 
     private void publicar() {
         double h = elevador.getAlturaMetros();
-        double anguloFisica = inclinador.getAnguloGraus() - INC_OFFSET_HORIZONTAL_GRAUS;   // 0 = horizontal
-        braco.setLength(GARRA_DISTANCIA_M + h);     // o carro corre ao longo do braço
-        braco.setAngle(anguloFisica - 90);          // relativo ao suporte (vertical)
+        double daVertical = InclinerConstants.anguloFisico(inclinador.getAnguloGraus());   // 0 = em pé
+        braco.setLength(DISTANCIA_EIXO_GARRA_M + h);   // o carro corre ao longo da torre
+        braco.setAngle(-daVertical);                   // relativo ao suporte; a frente fica à direita
         garra.setAngle(pivo.getInclinacaoGraus());
         temPecaPublicado = intake.temPeca();
         SmartDashboard.putBoolean("Sim/TemPeca", temPecaPublicado);

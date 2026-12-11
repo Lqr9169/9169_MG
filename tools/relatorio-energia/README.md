@@ -5,10 +5,11 @@ Basta arrastar o arquivo de log de um treino ou de uma partida para a página.
 
 ## Como usar
 
-1. **Pegue o log no robô.** O `EnergyLogger` grava um arquivo `.wpilog` em cada vez que o robô liga:
-   - se houver um **pendrive** no roboRIO, em `/u/logs` (recomendado);
-   - senão, em `/home/lvuser/logs`. Baixe pela Driver Station (aba de logs) ou por SFTP
-     (`sftp lvuser@10.91.69.2`).
+1. **Pegue o log no robô.** O `EnergyLogger` grava no log do AdvantageKit, um arquivo
+   `akit_*.wpilog` em cada vez que o robô liga, no **pendrive** do roboRIO (`/U/logs`).
+   O jeito mais fácil de baixar é pelo AdvantageScope (**File → Download Logs**); também dá
+   por SFTP (`sftp lvuser@10.91.69.2`).
+   Logs antigos (`FRC_*.wpilog`, de antes do AdvantageKit) continuam abrindo normalmente.
 2. **Abra `index.html`** em qualquer navegador (Chrome, Edge, Firefox, celular). Funciona offline;
    o arquivo não é enviado para lugar nenhum.
 3. **Arraste o `.wpilog`** para a página. Depois, se quiser registrar, use **Imprimir / Salvar PDF**.
@@ -34,7 +35,7 @@ cada vez mais). Arraste **vários `.wpilog` de uma vez** (ou escolha vários no 
 abre o modo **Comparar partidas**. Nada fica guardado: para comparar de novo, arraste a pasta de
 logs outra vez.
 
-- **Ordem:** pela hora gravada no log (`systemTime`); sem ela, pela data no nome do arquivo.
+- **Ordem:** pela hora gravada no log (`EpochTimeMicros` no AdvantageKit, `systemTime` nos logs antigos); sem ela, pela data no nome do arquivo.
   Nomes com `_q12`, `_p3`, `_e5` viram “Q12”, “Treino 3”, “Elim. 5”.
 - **Ignoradas:** sessões com menos de 20 s habilitado, sem dados do `EnergyLogger` ou com arquivo
   inválido (aparecem com o motivo).

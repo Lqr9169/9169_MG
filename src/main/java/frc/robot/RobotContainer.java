@@ -9,9 +9,8 @@ import com.ctre.phoenix6.swerve.SwerveRequest;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
+import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
@@ -26,6 +25,8 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.Limelight_Sub;
 import frc.robot.subsystems.Elevator.Elevator_Sub;
+import frc.robot.subsystems.Incliner.InclinerIO;
+import frc.robot.subsystems.Incliner.InclinerIOSpark;
 import frc.robot.subsystems.Incliner.Incliner_Sub;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Constants;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Sub;
@@ -67,7 +68,9 @@ public class RobotContainer {
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
 
-    private final SendableChooser<Command> autoChooser;
+    // Versão do AdvantageKit: aparece no Elastic no mesmo lugar (SmartDashboard/Autonomous)
+    // e grava no log qual autônomo foi escolhido em cada partida.
+    private final LoggedDashboardChooser<Command> autoChooser;
 
 
     private boolean robotCentricMode = false;
@@ -80,6 +83,8 @@ public class RobotContainer {
         public final In_Out_Sub In_Out_Sub;
         public final Elevator_Sub ElevatorSub;
         public final Incliner_Sub InclinerSub;
+        /** SparkMax e Through Bore do inclinador (só EnergyLogger e simulação usam). Nulo no replay. */
+        public final InclinerIOSpark inclinerHardware;
         private final Limelight_Sub limelight_Sub;
 
     // NAMEDCOMMANDS //
@@ -91,7 +96,11 @@ public class RobotContainer {
             PivotSub = new Pivot_Sub();
             In_Out_Sub = new In_Out_Sub();
             ElevatorSub = new Elevator_Sub();
-            InclinerSub = new Incliner_Sub();
+            // No replay não há hardware: as leituras do inclinador vêm do log.
+            inclinerHardware = Constants.CURRENT_MODE == Constants.Mode.REPLAY ? null : new InclinerIOSpark();
+            InclinerSub = new Incliner_Sub(
+                inclinerHardware != null ? inclinerHardware : new InclinerIO() {},
+                () -> ModeloRobo.alturaDoEncoder(ElevatorSub.getPosicao()));
             limelight_Sub = new Limelight_Sub();
 
         // NAMEDCOMMANDS //
@@ -100,11 +109,10 @@ public class RobotContainer {
             this.namedCommandsRegistry.registerAllAutoCommands();
 
 
-        autoChooser = AutoBuilder.buildAutoChooser();
+        autoChooser = new LoggedDashboardChooser<>("Autonomous", AutoBuilder.buildAutoChooser());
 
         configureBindings();
 
-        SmartDashboard.putData("Autonomous", autoChooser);
     }
 
     private void configureBindings() {
@@ -291,6 +299,6 @@ public class RobotContainer {
 
     public Command getAutonomousCommand() {
 
-        return autoChooser.getSelected();
+        return autoChooser.get();
     }
 }

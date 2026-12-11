@@ -1,26 +1,33 @@
 package frc.robot;
 
 
-import com.ctre.phoenix6.HootAutoReplay;
 import com.revrobotics.PersistMode;
 import com.revrobotics.ResetMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
-import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.robot.simulation.RobotSim;
 import frc.robot.simulation.SimConstants;
 import frc.robot.subsystems.Elevator.ElevatorConstants;
-import frc.robot.subsystems.Incliner.InclinerConstants;
+import org.littletonrobotics.junction.LogFileUtil;
+import org.littletonrobotics.junction.LoggedRobot;
+import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.networktables.NT4Publisher;
+import org.littletonrobotics.junction.wpilog.WPILOGReader;
+import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
 
-public class Robot extends TimedRobot {
+// LoggedRobot (AdvantageKit) no lugar de TimedRobot: mesmo loop de 20 ms, mas grava
+// automaticamente o Driver Station, os joysticks e o tempo de cada ciclo.
+public class Robot extends LoggedRobot {
 
     private Command m_autonomousCommand;
     
     private final RobotContainer container;
     private EnergyLogger energyLogger;
+    /** Avisa no Driver Station quando a bateria cai rápido ou está baixa com o robô parado. */
+    private MonitorBateria monitorBateria;
     private ComponentesLogger componentesLogger;
     private RobotSim robotSim;   // só existe na simulação
 
@@ -33,10 +40,6 @@ public class Robot extends TimedRobot {
             private final SparkMaxConfig LeaderElv;
             private final SparkMaxConfig FollowElv;
 
-        // INCLINER CONFIG //
-            private final SparkMaxConfig LeaderIncliner;
-            private final SparkMaxConfig FollowIncliner;
-
         // PIVOT CONFIG 1 //
             private final SparkMaxConfig Pivot1;
 
@@ -46,12 +49,11 @@ public class Robot extends TimedRobot {
         // IN_OUT CONFIG //
             private final SparkMaxConfig In_Out;
 
-    /* log and replay timestamp and joystick data */
-    private final HootAutoReplay m_timeAndJoystickReplay = new HootAutoReplay()
-        .withTimestampReplay()
-        .withJoystickReplay();
-
     public Robot() {
+
+        // O gravador precisa estar ligado ANTES de criar os subsistemas,
+        // senão o que eles gravarem no começo se perde.
+        iniciarLogger();
 
         container = new RobotContainer();
 
@@ -64,10 +66,6 @@ public class Robot extends TimedRobot {
                 LeaderElv = new SparkMaxConfig();
                 FollowElv = new SparkMaxConfig();
 
-            // INCLINER CONFIG //
-                LeaderIncliner = new SparkMaxConfig();
-                FollowIncliner = new SparkMaxConfig();
-
             // PIVOT CONFIG 1 //
                 Pivot1 = new SparkMaxConfig();
 
@@ -76,6 +74,44 @@ public class Robot extends TimedRobot {
             
             // IN_OUT CONFIG //
                 In_Out = new SparkMaxConfig();
+    }
+
+    /**
+     * Liga o AdvantageKit. Para onde os dados vão depende do modo (Constants.CURRENT_MODE):
+     * - REAL: arquivo .wpilog no pendrive do roboRIO (/U/logs) e ao vivo para o AdvantageScope;
+     * - SIM: só ao vivo (conectar o AdvantageScope no simulador);
+     * - REPLAY: lê um log gravado e escreve um novo, com sufixo _replay, para comparar.
+     */
+    private void iniciarLogger() {
+
+        // Qual código estava no robô: aparece no AdvantageScope em Metadata.
+        Logger.recordMetadata("Robo", "Tetris");
+        Logger.recordMetadata("Equipe", "9169");
+        Logger.recordMetadata("GitSHA", BuildConstants.GIT_SHA);
+        Logger.recordMetadata("GitBranch", BuildConstants.GIT_BRANCH);
+        Logger.recordMetadata("GitDate", BuildConstants.GIT_DATE);
+        Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
+        Logger.recordMetadata("GitDirty", switch (BuildConstants.DIRTY) {
+            case 0 -> "Tudo commitado";
+            case 1 -> "Mudancas NAO commitadas";
+            default -> "Desconhecido";
+        });
+
+        switch (Constants.CURRENT_MODE) {
+            case REAL -> {
+                Logger.addDataReceiver(new WPILOGWriter());   // pendrive: /U/logs
+                Logger.addDataReceiver(new NT4Publisher());   // ao vivo
+            }
+            case SIM -> Logger.addDataReceiver(new NT4Publisher());
+            case REPLAY -> {
+                setUseTiming(false);   // replay roda o mais rápido possível, sem esperar 20 ms
+                String caminho = LogFileUtil.findReplayLog();   // pergunta qual log abrir
+                Logger.setReplaySource(new WPILOGReader(caminho));
+                Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(caminho, "_replay")));
+            }
+        }
+
+        Logger.start();
     }
 
     @Override
@@ -107,24 +143,7 @@ public class Robot extends TimedRobot {
                     PersistMode.kPersistParameters
                 );
 
-            // INCLINER CONFIG //
-                LeaderIncliner.apply(globalConfig);
-
-                container.InclinerSub.Angle_SPKE.configure(
-                    LeaderIncliner, 
-                    ResetMode.kResetSafeParameters, 
-                    PersistMode.kPersistParameters
-                );
-
-                FollowIncliner
-                    .apply(globalConfig)
-                    .follow(InclinerConstants.Ang_ME, true); // invertido: os motores 15 e 16 ficam espelhados no mecanismo
-
-                container.InclinerSub.Angle_SPKD.configure(
-                    FollowIncliner, 
-                    ResetMode.kResetSafeParameters, 
-                    PersistMode.kPersistParameters
-                );
+            // INCLINER CONFIG: fica em InclinerIOSpark (junto com os soft limits) //
 
             // PIVOT CONFIG 1 //
                 Pivot1
@@ -158,18 +177,21 @@ public class Robot extends TimedRobot {
                 );
 
         // Depois de todos os configure, para o log registrar a configuracao que ficou de fato nos SparkMax.
-        energyLogger = new EnergyLogger(container);
+        // No replay não há PDH nem motores para ler: a energia já está no log original.
+        if (Constants.CURRENT_MODE != Constants.Mode.REPLAY) {
+            energyLogger = new EnergyLogger(container);
+            monitorBateria = new MonitorBateria();   // no replay a tensão já está no log original
+        }
         componentesLogger = new ComponentesLogger(container);   // modelo 3D no AdvantageScope
     }
 
     @Override
     public void robotPeriodic() {
 
-        m_timeAndJoystickReplay.update();
-
         CommandScheduler.getInstance().run();
 
-        energyLogger.periodic();
+        if (energyLogger != null) energyLogger.periodic();
+        if (monitorBateria != null) monitorBateria.periodic();
         componentesLogger.periodic();
     }
 
@@ -228,11 +250,12 @@ public class Robot extends TimedRobot {
 
     @Override
     public void simulationInit() {
-        robotSim = RobotSim.doContainer(container);
+        // simulationInit também roda no replay (não é o robô real), mas lá não há o que simular.
+        if (Constants.CURRENT_MODE == Constants.Mode.SIM) robotSim = RobotSim.doContainer(container);
     }
 
     @Override
     public void simulationPeriodic() {
-        robotSim.update(SimConstants.DT);
+        if (robotSim != null) robotSim.update(SimConstants.DT);
     }
 }

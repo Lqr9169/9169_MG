@@ -13,6 +13,9 @@ const PAGINA = "file://" + path.join(PASTA, "index.html");
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "relatorio-teste-"));
 const SESSOES = path.join(TMP, "sessoes");
 const EXEMPLO = path.join(TMP, "exemplo.wpilog");
+// Mesmos dados, no formato do AdvantageKit (o robô grava assim desde que passou a usar o Logger).
+const EXEMPLO_AKIT = path.join(TMP, "akit_26-12-02_09-00-00.wpilog");
+const SESSOES_AKIT = path.join(TMP, "sessoes-akit");
 
 const testes = [];
 const teste = (nome, fn) => testes.push({ nome, fn });
@@ -336,9 +339,49 @@ teste("canais 10 e 20 já vêm com nome (diagrama de força do Tetris)", async (
 });
 
 // =====================================================================
+// Formato do AdvantageKit (akit_*.wpilog)
+// =====================================================================
+teste("AdvantageKit: mesmos indicadores que o formato antigo", async () => {
+  const page = await abrirPagina();
+  const akit = await lerNaPagina(page, EXEMPLO_AKIT,
+    `(() => calcularIndicadores(analisar(lerWpilog(buf), "akit.wpilog")).valores)()`);
+  await page.close();
+  const { v } = await ind();
+  certo(Object.keys(v).length > 10, "poucos indicadores no exemplo antigo");
+  certo(JSON.stringify(akit) === JSON.stringify(v), "indicadores diferentes entre os formatos");
+});
+teste("AdvantageKit: hora pela EpochTimeMicros e nome akit_ da partida", async () => {
+  const page = await abrirPagina();
+  const arqs = fs.readdirSync(SESSOES_AKIT).filter(f => /_q[13]\.wpilog$/.test(f)).sort().map(f => path.join(SESSOES_AKIT, f));
+  const t1 = await lerNaPagina(page, arqs[0], "lerWpilog(buf).systemTime");
+  const t3 = await lerNaPagina(page, arqs[1], "lerWpilog(buf).systemTime");
+  const n = await page.evaluate(() => {
+    const s = nomeSessao("akit_26-12-02_14-15-00_q12.wpilog", null);
+    return [s.nome, s.data && s.data.getTime()];
+  });
+  await page.close();
+  certo(t1 > 1.7e9 && t3 - t1 === 2 * 20 * 60, `systemTime q1=${t1} q3=${t3}`);
+  certo(n[0] === "Q12" && n[1] === Date.UTC(2026, 11, 2, 14, 15, 0), "nomeSessao: " + JSON.stringify(n));
+});
+teste("AdvantageKit: relatório individual e comparação abrem sem erro", async () => {
+  const page = await abrirPagina();
+  await page.setInputFiles("#arquivo", EXEMPLO_AKIT);
+  await page.waitForSelector("#relatorio:not(.hidden)", { timeout: 15000 });
+  const sessoes = fs.readdirSync(SESSOES_AKIT).filter(f => f.startsWith("akit_")).map(f => path.join(SESSOES_AKIT, f));
+  await page.setInputFiles("#arquivo", sessoes);
+  await page.waitForSelector("#comparacao:not(.hidden)", { timeout: 20000 });
+  const titulo = await page.textContent("#comparacao");
+  certo(/Q1\b/.test(titulo) && /Q3\b/.test(titulo), "comparação sem Q1/Q3: " + titulo.slice(0, 200));
+  certo(page.erros.length === 0, page.erros.join(" | "));
+  await page.close();
+});
+
+// =====================================================================
 async function main() {
   execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), EXEMPLO]);
   execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), "--sessoes", "8", "--pasta", SESSOES]);
+  execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), "--akit", EXEMPLO_AKIT]);
+  execFileSync("python3", ["-I", path.join(PASTA, "gerar_exemplo.py"), "--akit", "--sessoes", "3", "--pasta", SESSOES_AKIT]);
   browser = await chromium.launch();
   let falhas = 0;
   for (const t of testes) {

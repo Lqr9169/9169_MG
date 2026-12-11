@@ -1,7 +1,28 @@
 package frc.robot;
 
+import edu.wpi.first.wpilibj.RobotBase;
 
 public class Constants {
+
+  // ADVANTAGEKIT: MODO DE EXECUÇÃO //
+
+    /**
+     * Onde o código está rodando. A lógica é a mesma nos três; só muda de onde vêm os dados.
+     * REAL: no roboRIO, lendo o hardware. SIM: simulação no notebook.
+     * REPLAY: no notebook, relendo um log gravado de uma partida.
+     */
+    public enum Mode { REAL, SIM, REPLAY }
+
+    /**
+     * Fora do robô, qual modo usar. No roboRIO é sempre REAL.
+     * Para fazer replay de uma partida: troque para Mode.REPLAY e rode a simulação com a
+     * janela de simulação (GUI) e o Driver Station simulado DESLIGADOS (no VS Code, desmarque
+     * as opções no aviso que aparece ao simular). Se estiverem ligados, o AdvantageKit encerra
+     * com erro. Volte para Mode.SIM depois.
+     */
+    public static final Mode SIM_MODE = Mode.SIM;
+
+    public static final Mode CURRENT_MODE = RobotBase.isReal() ? Mode.REAL : SIM_MODE;
 
   // ENERGY (EnergyLogger) //
 
@@ -67,7 +88,7 @@ public class Constants {
         public static final double Ang_Mat1 = 67;
         public static final double Ang_Mat2 = 38.7;
         public static final double Ang_Mat3 = 23;
-        public static final double Ang_Intake = 80;
+        public static final double Ang_Intake = 70;   // 2° abaixo da horizontal (68), medido no robô em 11/12
         
   // BUTTONS //
 

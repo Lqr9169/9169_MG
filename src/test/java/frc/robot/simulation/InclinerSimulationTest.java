@@ -8,6 +8,7 @@ import com.revrobotics.spark.SparkMax;
 import edu.wpi.first.wpilibj.DutyCycleEncoder;
 import edu.wpi.first.wpilibj.simulation.DutyCycleEncoderSim;
 import frc.robot.Constants;
+import frc.robot.subsystems.Incliner.InclinerConstants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class InclinerSimulationTest {
         encoder.close();
     }
 
-    private void passo() { sim.update(DT, 12.0); }
+    private void passo() { sim.update(DT, 12.0, 0.0); }
 
     @Test
     void encoderMostraOAngulo() {
@@ -40,6 +41,13 @@ class InclinerSimulationTest {
         passo();
         assertEquals(60, encoder.get() * 360, 0.5);
         assertEquals(sim.getAnguloGraus(), encoder.get() * 360, 1e-6);
+    }
+
+    @Test
+    void emPeOSensorDa358ComoNoRobo() {
+        sim.setAnguloGraus(-2);
+        assertEquals(358, encoder.get() * 360, 1e-6);
+        assertEquals(-2, InclinerConstants.anguloComSinal(encoder.get() * 360), 1e-6);
     }
 
     @Test
@@ -51,12 +59,30 @@ class InclinerSimulationTest {
     }
 
     @Test
-    void gravidadePuxaParaBaixoSemTorque() {
+    void velocidadeMaximaBateComAConta() {
+        // 12 V, braço deitando: perto de 81,7 °/s (NEO livre ÷ 416,67), um pouco menos com o peso
+        sim.setAnguloGraus(0);
+        spark.set(1.0);
+        SimTestUtil.rodar(this::passo, 0.5);
+        double v = sim.getVelocidadeGrausPorSeg();
+        assertTrue(v > 60 && v < 90, "velocidade " + v);
+    }
+
+    @Test
+    void deitadaAGravidadePuxaParaAFrenteSemTorque() {
         sim.setAnguloGraus(60);
         SimTestUtil.desabilitar();
         SimTestUtil.rodar(this::passo, 2.0);
-        assertTrue(sim.getAnguloGraus() < 60, "ângulo " + sim.getAnguloGraus());
-        assertTrue(sim.getAnguloGraus() >= INC_MIN_GRAUS - 1e-6);
+        assertTrue(sim.getAnguloGraus() > 60, "ângulo " + sim.getAnguloGraus());
+        assertTrue(sim.getAnguloGraus() <= INC_BATENTE_FRENTE_GRAUS + 1e-6);
+    }
+
+    @Test
+    void emPeOAtritoSeguraATorre() {
+        sim.setAnguloGraus(0);
+        SimTestUtil.desabilitar();
+        SimTestUtil.rodar(this::passo, 2.0);
+        assertEquals(0, sim.getAnguloGraus(), 1e-9);
     }
 
     @Test

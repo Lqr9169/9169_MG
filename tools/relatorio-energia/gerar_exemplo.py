@@ -5,6 +5,8 @@ do robo grava. Serve para testar a pagina index.html sem precisar do robo.
 
 Uso:  python3 gerar_exemplo.py exemplo.wpilog
       python3 gerar_exemplo.py --sessoes 8 --pasta exemplos   (varias partidas, para comparar)
+      --akit: grava no formato do AdvantageKit (nomes em /RealOutputs/Energia/..., hora em
+              /SystemStats/EpochTimeMicros e arquivos akit_AA-MM-DD_HH-MM-SS_qK.wpilog)
 
 A "partida" simulada tem: 10 s desabilitado, 15 s de autonomo, 2 s desabilitado,
 135 s de teleop e 5 s desabilitado. Ela inclui de proposito alguns problemas para
@@ -82,8 +84,9 @@ def r(v, passo):
     return round(round(v / passo) * passo, 6)
 
 
-def main(path, sessao=None, total=1, fases=None, inicio=None):
-    """sessao: indice 1..total (None = exemplo unico). inicio: datetime UTC da sessao."""
+def main(path, sessao=None, total=1, fases=None, inicio=None, akit=False):
+    """sessao: indice 1..total (None = exemplo unico). inicio: datetime UTC da sessao.
+    akit: formato do AdvantageKit (o robo grava assim desde que passou a usar o Logger)."""
     random.seed(9169 if sessao is None else 9169 + sessao)
     piora_intake = sessao is not None and sessao > total - 3
     # piora lenta (0,2 A por partida, abaixo do minimo de 1 A): testa o aviso de TENDENCIA
@@ -102,7 +105,7 @@ def main(path, sessao=None, total=1, fases=None, inicio=None):
         motores.append(dict(id=10 * (i + 1), nome=f"Tração {m}", mecanismo="Tração swerve", tipo="TalonFX", limite=70, tipoLimite="supply", limiteLido=None, idleLido=None, par=None))
         motores.append(dict(id=10 * (i + 1) + 1, nome=f"Direção {m}", mecanismo="Direção swerve", tipo="TalonFX", limite=60, tipoLimite="estator", limiteLido=None, idleLido=None, par=None))
 
-    P = "Energia/"
+    P = "/RealOutputs/Energia/" if akit else "Energia/"
     t0 = 500_000
     for nome, tipo in [("Bateria/Tensao", "double"), ("PDH/CorrenteTotal", "double"), ("PDH/Canais", "double[]"),
                        ("PDH/Temperatura", "double"), ("Brownout", "boolean"), ("Modo", "string"),
@@ -114,9 +117,10 @@ def main(path, sessao=None, total=1, fases=None, inicio=None):
         if m["tipo"] == "TalonFX":
             w.entrada(f"{P}Motor/{m['id']}/CorrenteEstator", "double", t0)
     w.update(P + "Mapa", t0, json.dumps({"pdhId": 1, "motores": motores}, ensure_ascii=False))
-    if inicio is not None:  # o DataLogManager grava a hora quando a Driver Station conecta
-        w.entrada("systemTime", "int64", t0)
-        w.update("systemTime", t0, int(inicio.timestamp() * 1e6))
+    if inicio is not None:  # a hora real chega quando a Driver Station conecta
+        hora = "/SystemStats/EpochTimeMicros" if akit else "systemTime"   # AdvantageKit / DataLogManager
+        w.entrada(hora, "int64", t0)
+        w.update(hora, t0, int(inicio.timestamp() * 1e6))
 
     fases = fases or [(10, "Desabilitado"), (15, "Autônomo"), (2, "Desabilitado"), (135, "Teleop"), (5, "Desabilitado")]
     inicio_tele = 27.0
@@ -236,13 +240,13 @@ def main(path, sessao=None, total=1, fases=None, inicio=None):
     w.f.close()
 
 
-def varias(n, pasta):
+def varias(n, pasta, akit=False):
     os.makedirs(pasta, exist_ok=True)
     base = datetime.datetime(2026, 12, 2, 9, 0, 0, tzinfo=datetime.timezone.utc)
     for k in range(1, n + 1):
         inicio = base + datetime.timedelta(minutes=20 * (k - 1))
-        nome = f"FRC_{inicio:%Y%m%d_%H%M%S}_q{k}.wpilog"
-        main(os.path.join(pasta, nome), sessao=k, total=n, inicio=inicio)
+        nome = f"akit_{inicio:%y-%m-%d_%H-%M-%S}_q{k}.wpilog" if akit else f"FRC_{inicio:%Y%m%d_%H%M%S}_q{k}.wpilog"
+        main(os.path.join(pasta, nome), sessao=k, total=n, inicio=inicio, akit=akit)
     main(os.path.join(pasta, "curta.wpilog"), sessao=0, total=n,
          fases=[(3, "Desabilitado"), (10, "Teleop"), (2, "Desabilitado")])
     with open(os.path.join(pasta, "lixo.wpilog"), "wb") as f:
@@ -251,9 +255,12 @@ def varias(n, pasta):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    akit = "--akit" in args
+    if akit:
+        args.remove("--akit")
     if "--sessoes" in args:
         n = int(args[args.index("--sessoes") + 1])
         pasta = args[args.index("--pasta") + 1] if "--pasta" in args else "exemplos"
-        varias(n, pasta)
+        varias(n, pasta, akit=akit)
     else:
-        main(args[0] if args else "exemplo.wpilog")
+        main(args[0] if args else "exemplo.wpilog", akit=akit)
