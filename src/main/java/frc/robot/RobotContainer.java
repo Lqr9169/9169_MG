@@ -24,7 +24,10 @@ import frc.robot.commands.sequential_Intake;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.limelight_Sub;
+import frc.robot.subsystems.Elevator.ElevatorIO;
+import frc.robot.subsystems.Elevator.ElevatorIOSpark;
 import frc.robot.subsystems.Elevator.Elevator_Sub;
+import frc.robot.subsystems.Incliner.InclinerConstants;
 import frc.robot.subsystems.Incliner.InclinerIO;
 import frc.robot.subsystems.Incliner.InclinerIOSpark;
 import frc.robot.subsystems.Incliner.Incliner_Sub;
@@ -83,6 +86,8 @@ public class RobotContainer {
         public final Pivot_Sub PivotSub;
         public final In_Out_Sub In_Out_Sub;
         public final Elevator_Sub ElevatorSub;
+        /** SparkMax e fim de curso do elevador (só EnergyLogger e simulação usam). Nulo no replay. */
+        public final ElevatorIOSpark elevatorHardware;
         public final Incliner_Sub InclinerSub;
         /** SparkMax e Through Bore do inclinador (só EnergyLogger e simulação usam). Nulo no replay. */
         public final InclinerIOSpark inclinerHardware;
@@ -95,7 +100,11 @@ public class RobotContainer {
         // SUBSISTEMAS //
             PivotSub = new Pivot_Sub();
             In_Out_Sub = new In_Out_Sub();
-            ElevatorSub = new Elevator_Sub();
+            // No replay não há hardware: as leituras do elevador vêm do log.
+            elevatorHardware = Constants.CURRENT_MODE == Constants.Mode.REPLAY ? null : new ElevatorIOSpark();
+            ElevatorSub = new Elevator_Sub(
+                elevatorHardware != null ? elevatorHardware : new ElevatorIO() {},
+                this::inclinacaoFisicaGraus);   // só é lido no periodic, quando o inclinador já existe
             // No replay não há hardware: as leituras do inclinador vêm do log.
             inclinerHardware = Constants.CURRENT_MODE == Constants.Mode.REPLAY ? null : new InclinerIOSpark();
             InclinerSub = new Incliner_Sub(
@@ -112,6 +121,11 @@ public class RobotContainer {
 
         configureBindings();
 
+    }
+
+    /** Inclinação da torre a partir da vertical (0 = em pé): o peso que o elevador sente depende dela. */
+    private double inclinacaoFisicaGraus() {
+        return InclinerConstants.anguloFisico(InclinerSub.getAnguloGraus());
     }
 
     private void configureBindings() {

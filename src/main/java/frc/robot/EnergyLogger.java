@@ -58,8 +58,10 @@ public class EnergyLogger {
 
         // ---------------- Motores ----------------
         // SparkMax: limite esperado = o smartCurrentLimit do globalConfig em Robot.robotInit.
-        adicionarSpark(container.ElevatorSub.Elevator_SPKE, ElevatorConstants.Elev_ME, "Elevador E", "Elevador", "elevador");
-        adicionarSpark(container.ElevatorSub.Elevator_SPKD, ElevatorConstants.Elev_MD, "Elevador D", "Elevador", "elevador");
+        if (container.elevatorHardware != null) {
+            adicionarSpark(container.elevatorHardware.lider(), ElevatorConstants.Elev_ME, "Elevador E", "Elevador", "elevador");
+            adicionarSpark(container.elevatorHardware.seguidor(), ElevatorConstants.Elev_MD, "Elevador D", "Elevador", "elevador");
+        }
         if (container.inclinerHardware != null) {
             adicionarSpark(container.inclinerHardware.lider(), InclinerConstants.Ang_ME, "Ângulo E", "Ângulo", "angulo");
             adicionarSpark(container.inclinerHardware.seguidor(), InclinerConstants.Ang_MD, "Ângulo D", "Ângulo", "angulo");

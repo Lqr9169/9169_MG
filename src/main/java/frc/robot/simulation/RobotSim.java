@@ -14,7 +14,6 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj.util.Color8Bit;
 import frc.robot.ModeloRobo;
 import frc.robot.RobotContainer;
-import frc.robot.subsystems.Elevator.Elevator_Sub;
 import frc.robot.subsystems.Incliner.InclinerConstants;
 
 /**
@@ -61,7 +60,7 @@ public class RobotSim {
     /** Liga a simulação aos motores e sensores do robô. */
     public static RobotSim doContainer(RobotContainer c) {
         return new RobotSim(
-            c.ElevatorSub.Elevator_SPKE, new DIOSim(Elevator_Sub.LimitSwitch),
+            c.elevatorHardware.lider(), new DIOSim(c.elevatorHardware.fimDeCurso()),
             c.inclinerHardware.lider(), new DutyCycleEncoderSim(c.inclinerHardware.encoder()),
             c.PivotSub.Pivot1, c.PivotSub.Pivot2,
             c.In_Out_Sub.Manipulator_SPK);

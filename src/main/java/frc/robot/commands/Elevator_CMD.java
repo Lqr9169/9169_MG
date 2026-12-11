@@ -10,7 +10,6 @@ public class Elevator_CMD extends Command {
   private final Elevator_Sub ElevatorSub;
 
   private double setpoint;
-  private double erro;
 
   public Elevator_CMD(Elevator_Sub ElevatorSub, double setpoint) {
 
@@ -24,13 +23,7 @@ public class Elevator_CMD extends Command {
   @Override
   public void initialize() {
 
-    ElevatorSub.getSetpoint(setpoint);
-  }
-
-  // Called every time the scheduler runs while the command is scheduled.
-  @Override
-  public void execute() {
-    erro = setpoint - ElevatorSub.Elevator_SPKE.getEncoder().getPosition();
+    ElevatorSub.setObjetivo(setpoint);
   }
 
   @Override
@@ -42,6 +35,6 @@ public class Elevator_CMD extends Command {
   @Override
   public boolean isFinished() {
     
-    return Math.abs(erro) <= 0.5;
+    return ElevatorSub.noObjetivo();
   }
 }
