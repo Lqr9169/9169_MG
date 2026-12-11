@@ -18,6 +18,7 @@ class Elevator_SubTest {
         boolean fimDeCurso = false;
         double volts = Double.NaN;
         boolean zerado = false;
+        int zeradas = 0;
 
         @Override public void updateInputs(ElevatorIOInputs in) {
             in.fimDeCursoApertado = fimDeCurso;
@@ -25,7 +26,7 @@ class Elevator_SubTest {
             in.velocidadeRotacoesPorSeg = velocidade;
         }
         @Override public void setTensao(double v) { volts = v; }
-        @Override public void zerarEncoder() { zerado = true; }
+        @Override public void zerarEncoder() { zerado = true; zeradas++; posicao = 0; }
     }
 
     private IOFalsa io;
@@ -233,6 +234,47 @@ class Elevator_SubTest {
         io.fimDeCurso = false;
         sub.periodic();
         assertFalse(sub.getFimDeCursoSuspeito());
+    }
+
+    @Test
+    void fimDeCursoPresoEmbaixoNaoCegaOTopo() {
+        habilitar(true);
+        io.fimDeCurso = true;   // preso apertado desde o começo, carro em 0
+        io.posicao = 0;
+        sub.periodic();
+        sub.setObjetivo(-20);
+        int zeradasForaDaJanela = 0;
+        boolean suspeitoVisto = false, passouDoTopo = false;
+        for (int i = 0; i < 400; i++) {
+            io.posicao -= 0.1;   // o carro se arrasta para cima a cada ciclo
+            int antes = io.zeradas;
+            sub.periodic();
+            if (Math.abs(io.posicao) >= FIM_DE_CURSO_JANELA_ROT && io.zeradas > antes) zeradasForaDaJanela++;
+            if (sub.getFimDeCursoSuspeito()) suspeitoVisto = true;
+            if (io.posicao <= POSICAO_MAX_SUBIDA_ROT) {
+                passouDoTopo = true;
+                assertTrue(io.volts >= 0, "volts = " + io.volts + " pos = " + io.posicao);
+            }
+        }
+        assertEquals(1, io.zeradas, "zeradas");
+        assertEquals(0, zeradasForaDaJanela);
+        assertTrue(suspeitoVisto);
+        assertTrue(sub.getFimDeCursoSuspeito());
+        assertTrue(passouDoTopo);
+    }
+
+    @Test
+    void novoAperteDepoisDeSoltarZeraDeNovo() {
+        habilitar(true);
+        io.fimDeCurso = true;
+        ciclos(FIM_DE_CURSO_CICLOS + 5);
+        assertEquals(1, io.zeradas);   // uma vez por aperto, mesmo segurando
+        io.fimDeCurso = false;
+        ciclos(2);
+        io.fimDeCurso = true;
+        io.posicao = 0.2;
+        ciclos(FIM_DE_CURSO_CICLOS);
+        assertEquals(2, io.zeradas);
     }
 
     @Test

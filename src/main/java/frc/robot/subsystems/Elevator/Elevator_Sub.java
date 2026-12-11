@@ -121,7 +121,7 @@ public class Elevator_Sub extends SubsystemBase {
         ciclosApertado = fimDeCurso ? ciclosApertado + 1 : 0;
 
         // Apertado por ciclos seguidos: o elevador está no zero. Acerta o encoder e recomeça o perfil.
-        boolean zerou = ciclosApertado >= FIM_DE_CURSO_CICLOS;
+        boolean zerou = ciclosApertado == FIM_DE_CURSO_CICLOS;   // só uma vez por aperto: sensor preso não zera sem parar
         if (zerou) {
             io.zerarEncoder();
             posicao = 0.0;
