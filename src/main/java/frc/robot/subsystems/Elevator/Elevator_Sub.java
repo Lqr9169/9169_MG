@@ -67,7 +67,7 @@ public class Elevator_Sub extends SubsystemBase{
         double Elevator_position = Elevator_encoder.getPosition();
 
         double output = pid.calculate(Elevator_position, setpoint);
-        output = MathUtil.clamp(output, -0.8, 0.8);
+        output = MathUtil.clamp(output, -0.7, 0.7);
         output = ramp.calculate(output);
         
         Elevator_SPKE.set(output);

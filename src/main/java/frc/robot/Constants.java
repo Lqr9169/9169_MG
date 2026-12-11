@@ -38,7 +38,7 @@ public class Constants {
     // novo = antigo × 9/12 (× 0,75). Valores antigos (12:1) comentados ao lado.
 
       // DEFAULT //
-        public static final double Elev_Default = -0.75;    // 12:1 -> -1
+        public static final double Elev_Default = -1;    // 12:1 -> -1
 
       // TOWER //
         public static final double Elev_Tower1 = 0;         // 12:1 -> 0
@@ -56,7 +56,7 @@ public class Constants {
         public static final double Inc_Default = 0;
 
       // INTAKE //
-        public static final double Inc_Intake = 22;
+        public static final double Inc_Intake = 15;
 
       // TOWER //
         public static final double Inc_Tower1 = -42;
@@ -88,7 +88,7 @@ public class Constants {
         public static final double Ang_Mat1 = 67;
         public static final double Ang_Mat2 = 38.7;
         public static final double Ang_Mat3 = 23;
-        public static final double Ang_Intake = 80;
+        public static final double Ang_Intake = 85;//80
         
   // BUTTONS //
 
