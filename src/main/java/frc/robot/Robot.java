@@ -35,12 +35,6 @@ public class Robot extends LoggedRobot {
         // GLOBAL CONFIG
             private final SparkMaxConfig globalConfig;
 
-        // PIVOT CONFIG 1 //
-            private final SparkMaxConfig Pivot1;
-
-        // PIVOT CONFIG 2 //
-            private final SparkMaxConfig Pivot2;
-
         // IN_OUT CONFIG //
             private final SparkMaxConfig In_Out;
 
@@ -57,12 +51,6 @@ public class Robot extends LoggedRobot {
             // GLOBAL CONFIG
                 globalConfig = new SparkMaxConfig();
 
-            // PIVOT CONFIG 1 //
-                Pivot1 = new SparkMaxConfig();
-
-            // PIVOT CONFIG 2 //
-                Pivot2 = new SparkMaxConfig();
-            
             // IN_OUT CONFIG //
                 In_Out = new SparkMaxConfig();
     }
@@ -119,26 +107,7 @@ public class Robot extends LoggedRobot {
 
             // INCLINER CONFIG: fica em InclinerIOSpark (junto com os soft limits) //
 
-            // PIVOT CONFIG 1 //
-                Pivot1
-                    .apply(globalConfig);
-
-                container.PivotSub.Pivot1.configure(
-                    Pivot1, 
-                    ResetMode.kResetSafeParameters, 
-                    PersistMode.kPersistParameters
-                );
-
-            // PIVOT CONFIG 2 //
-                Pivot2
-                    .apply(globalConfig);
-
-
-                container.PivotSub.Pivot2.configure(
-                    Pivot2, 
-                    ResetMode.kResetSafeParameters, 
-                    PersistMode.kPersistParameters
-                );
+            // PIVOT CONFIG: fica em PivotIOSpark //
 
             // IN_OUT CONFIG //
                 In_Out

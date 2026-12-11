@@ -35,6 +35,8 @@ import frc.robot.subsystems.Incliner.InclinerIOSpark;
 import frc.robot.subsystems.Incliner.Incliner_Sub;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Constants;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Sub;
+import frc.robot.subsystems.Manipulator.Pivot.PivotIO;
+import frc.robot.subsystems.Manipulator.Pivot.PivotIOSpark;
 import frc.robot.subsystems.Manipulator.Pivot.Pivot_Sub;
 
 
@@ -85,6 +87,8 @@ public class RobotContainer {
 
     // SUBSISTEMAS //
         public final Pivot_Sub PivotSub;
+        /** SparkMax 17 e 18 do pivô (só EnergyLogger e simulação usam). Nulo no replay. */
+        public final PivotIOSpark pivotHardware;
         public final In_Out_Sub In_Out_Sub;
         public final Elevator_Sub ElevatorSub;
         /** SparkMax e fim de curso do elevador (só EnergyLogger e simulação usam). Nulo no replay. */
@@ -100,7 +104,11 @@ public class RobotContainer {
     public RobotContainer() {
         
         // SUBSISTEMAS //
-            PivotSub = new Pivot_Sub();
+            // No replay não há hardware: as leituras do pivô vêm do log.
+            pivotHardware = Constants.CURRENT_MODE == Constants.Mode.REPLAY ? null : new PivotIOSpark();
+            PivotSub = new Pivot_Sub(
+                pivotHardware != null ? pivotHardware : new PivotIO() {},
+                this::inclinacaoFisicaGraus);   // só é lido no periodic, quando o inclinador já existe
             In_Out_Sub = new In_Out_Sub();
             // No replay não há hardware: as leituras do elevador vêm do log.
             elevatorHardware = Constants.CURRENT_MODE == Constants.Mode.REPLAY ? null : new ElevatorIOSpark();
@@ -123,6 +131,9 @@ public class RobotContainer {
         // Caracterização de kS e kG do elevador: botão no dashboard (habilitado, torre em pé)
         SmartDashboard.putData("Elevator/Caracterizar",
             new ElevatorCaracterizacao_CMD(ElevatorSub, this::inclinacaoFisicaGraus));
+
+        // Zera rotação e inclinação da garra onde ela está (usar com a garra visivelmente no 0).
+        SmartDashboard.putData("Pivo/ZerarAqui", Commands.runOnce(PivotSub::zerarAqui).ignoringDisable(true));
 
         autoChooser = new LoggedDashboardChooser<>("Autonomous", AutoBuilder.buildAutoChooser());
 
@@ -231,6 +242,16 @@ public class RobotContainer {
 
 
             joystick.leftBumper().and(joystick.rightBumper()).onTrue(limelight_Sub.snapshotCommand());
+
+        // AJUSTE FINO DA INCLINAÇÃO DA GARRA (gatilhos, sem o bumper esquerdo) //
+            // Gatilho esquerdo: +1° por ciclo; direito: −1° por ciclo (o esquerdo tem prioridade).
+            // Sem requisito no pivô: só mexe no objetivo, não interrompe a sequência que estiver rodando.
+            Trigger gatilhoEsquerdo = new Trigger(() -> joystick.getLeftTriggerAxis() > 0.05);
+            Trigger gatilhoDireito = new Trigger(() -> joystick.getRightTriggerAxis() > 0.05);
+            gatilhoEsquerdo.and(left_Bumper.negate()).whileTrue(
+                Commands.run(() -> PivotSub.ajustarInclinacao(1)));
+            gatilhoDireito.and(gatilhoEsquerdo.negate()).and(left_Bumper.negate()).whileTrue(
+                Commands.run(() -> PivotSub.ajustarInclinacao(-1)));
 
         //////////////////////////////////////////////////////////////////////////
          

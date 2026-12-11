@@ -67,8 +67,10 @@ public class EnergyLogger {
             adicionarSpark(container.inclinerHardware.seguidor(), InclinerConstants.Ang_MD, "Ângulo D", "Ângulo", "angulo");
         }
         // Pivo e diferencial: cada motor tem saida propria, entao fica fora do alerta de par.
-        adicionarSpark(container.PivotSub.Pivot1, PivotConstants.Inc_Up, "Pivô A", "Pivô", null);
-        adicionarSpark(container.PivotSub.Pivot2, PivotConstants.Inc_Down, "Pivô B", "Pivô", null);
+        if (container.pivotHardware != null) {
+            adicionarSpark(container.pivotHardware.motorA(), PivotConstants.Inc_Up, "Pivô A", "Pivô", null);
+            adicionarSpark(container.pivotHardware.motorB(), PivotConstants.Inc_Down, "Pivô B", "Pivô", null);
+        }
         adicionarSpark(container.In_Out_Sub.Manipulator_SPK, In_Out_Constants.Intake_Motor, "Manipulador", "Manipulador", null);
 
         // TalonFX do swerve: ordem dos modulos em TunerConstants = FE, FD, TE, TD.

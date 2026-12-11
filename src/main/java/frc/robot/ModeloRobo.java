@@ -52,8 +52,8 @@ public final class ModeloRobo {
      *
      * @param alturaM         quanto o carro subiu na torre, em metros
      * @param anguloBracoGraus ângulo do encoder do inclinador, com sinal (Incliner_Sub.getAnguloGraus())
-     * @param rotacaoGarraGraus rotação do pivô (Pivot_Sub.rotAtual)
-     * @param inclinacaoGarraGraus inclinação do pivô (Pivot_Sub.incAtual)
+     * @param rotacaoGarraGraus rotação do pivô (Pivot_Sub.getRotacao())
+     * @param inclinacaoGarraGraus inclinação do pivô (Pivot_Sub.getInclinacao())
      */
     public static Pose3d[] componentes(double alturaM, double anguloBracoGraus,
                                        double rotacaoGarraGraus, double inclinacaoGarraGraus) {
