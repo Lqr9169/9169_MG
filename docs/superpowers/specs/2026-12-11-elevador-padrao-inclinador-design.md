@@ -158,3 +158,7 @@ passa a altura ao inclinador; agora passa também o ângulo ao elevador.
 1. Rodar a caracterização com a torre em pé e colocar kS e kG medidos nas constantes.
 2. Testar B, A, X, Y e tower: o elevador chega e as sequências seguem sem travar.
 3. Conferir com a torre deitada (intake) que o carro não sobe sozinho.
+4. Botão no Elastic: **Elevator/Caracterizar** (com o robô habilitado e a torre em pé).
+5. Chaves do resultado no dashboard, em `Elevator/Caracterizacao/`: `Estado`, `KS`, `KG`,
+   `SubirV` e `DescerV`. Estados possíveis: "Concluído", "Recusado: torre inclinada" (torre
+   acima de 10°), "Abortado: limite de tensão ou de curso" (acima de 6 V ou perto de −20 rot).
