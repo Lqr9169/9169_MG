@@ -90,10 +90,56 @@ Se o `Estado` disser:
 O log de `Elevator/` (no AdvantageScope) mostra a tensão de cada parte: PID, atrito, peso e
 velocidade.
 
+## Pivô e intake
+
+**Pivô (garra com dois motores):** inclinação = (B − A) / 2 e rotação = (A + B) / 2. Limites:
+**−52..25°** na inclinação e **−10..190°** na rotação (o curso real **não foi medido**: confira no robô).
+A garra tem de estar na **posição 0 quando o robô é ligado**. Se a leitura derivar (ou se ligou com a
+garra fora do 0), ponha a garra no 0 e aperte **Pivo/ZerarAqui** no dashboard (funciona também
+desabilitado).
+
+**Botão B:** funciona enquanto estiver apertado. Solto **antes** de pegar a peça, a garra volta ao
+transporte. Depois que pegou a peça, a volta sempre termina, mesmo soltando o B. No autônomo
+"coleta" não há botão: sem peça em 3 s, ele desiste e volta ao transporte.
+
+**Intake:** puxa com `Tensao_Intake` (6 V). Segurando a peça usa `Tensao_Hold` (2,4 V) com limite de
+corrente de **15 A** (`Intake/LimiteCorrente`), para o motor não esquentar parado. Nos outros estados o
+limite volta a 40 A.
+
+**O que olhar no log (AdvantageScope):**
+
+| Chave | O que mostra |
+|---|---|
+| `Pivo/Inclinacao/Objetivo`, `Perfil`, `Posicao` | para onde pediu, o caminho suave até lá e onde a garra está |
+| `Pivo/Inclinacao/TensaoPID`, `TensaoIntegral`, `TensaoAtrito`, `TensaoPeso`, `TensaoVelocidade` | cada parte da tensão (a integral já está dentro da `TensaoPID`) |
+| `Pivo/Rotacao/...` | o mesmo para a rotação |
+| `Pivo/TensaoA`, `Pivo/TensaoB` | tensão final em cada motor |
+| `Intake/Estado` | Puxando, ComPeca, Soltando ou Parado |
+| `Intake/Corrente`, `Intake/LimiteCorrente`, `Intake/TemPeca` | corrente, limite em uso e se tem peça |
+
+As chaves antigas `Robot/Pivot/EncoderA`, `EncoderB`, `Angle_A`, `Angle_B` e `Output*` **foram
+removidas**. Se algum widget do Elastic usava essas chaves, aponte-o de novo (hoje existem
+`Robot/Pivot/RotacaoAtual` e `Robot/Pivot/InclinacaoAtual`).
+
+**Ajustar a inclinação (`PivotConstants`):** hoje `KP_INC` 0,3, `KD_INC` 0,015, `KI_INC` 2,0,
+`IZONE_INC_GRAUS` 10° e integral limitada a ±4 V (`INTEGRAL_MAX_INC_VOLTS`). `KS_INC` e `KG_INC`
+começam em **0**. Esses ganhos vieram de uma simulação **sem atrito**, então são **estimativas**: o robô
+real pode se comportar diferente.
+
+1. Teste com a garra segura, mexendo **um ganho por vez** e em passos pequenos.
+2. Veja `Pivo/Inclinacao/Posicao` contra `Perfil` e as tensões (`TensaoPID`, `TensaoIntegral`).
+3. Para vencer o atrito, suba `KS_INC` aos poucos (por exemplo 0,1 V por vez).
+4. Para o peso da garra, suba `KG_INC` aos poucos e confira o sinal antes (veja o comentário no `Pivot_Sub`).
+5. Cuidado: em movimentos **longos** no robô real a integral pode acumular e **passar do alvo no
+   fim**. Se `TensaoIntegral` crescer muito durante o movimento, reduza `KI_INC` ou `IZONE_INC_GRAUS`.
+
 ## Peça no intake
 
-- Coletando (saída > 0,3) por 0,25 s, a peça "entra": a roda trava, a corrente sobe até 40 A e o
-  `Intake_CMD` termina como no robô (≥ 26 A).
+- Na simulação, coletando (saída > 0,3) por 0,25 s, a peça "entra": a roda trava e a corrente sobe
+  até 40 A. (A simulação não aplica o limite de 15 A do robô.)
+- O robô detecta a peça assim (o mesmo código roda na simulação): ignora os primeiros **0,25 s** do
+  rolo ligado (pico da partida) e, depois, a corrente tem de ficar **≥ 26 A por 0,1 s seguidos**. Aí o
+  `Intake_CMD` termina e o rolo passa a segurar.
 - Soltar (saída negativa) tira a peça.
 - Para pôr ou tirar a peça à mão: mude `Sim/TemPeca` no dashboard (no AdvantageScope ou no Sim GUI → NetworkTables).
 
