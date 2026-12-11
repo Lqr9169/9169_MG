@@ -205,7 +205,7 @@ public class RobotContainer {
         // COLETA //
             joystick.b().onTrue(
                 new sequential_Intake(
-                    PivotSub, Constants.Inc_Intake, Constants.Rot180,
+                    PivotSub, Constants.Inc_Intake, Constants.Rot0,
                     In_Out_Sub, In_Out_Constants.Speed_Intake,
                     InclinerSub, Constants.Ang_Intake,
                     ElevatorSub, Constants.Elev_Default

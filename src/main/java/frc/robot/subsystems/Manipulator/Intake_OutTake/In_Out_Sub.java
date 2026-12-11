@@ -16,7 +16,8 @@ public class In_Out_Sub extends SubsystemBase{
 
     private RelativeEncoder encoder;
 
-    public double volts;
+    /** Corrente do motor do rolo, em ampères. Sobe quando a peça entra e trava o rolo. */
+    public double corrente;
 
     public In_Out_Sub(){
 
@@ -39,12 +40,12 @@ public class In_Out_Sub extends SubsystemBase{
     public void periodic() {
         
         double In_Out_position = encoder.getPosition();
-        volts = Manipulator_SPK.getOutputCurrent();
+        corrente = Manipulator_SPK.getOutputCurrent();
 
         // Elastic lê o SmartDashboard; o Logger grava o mesmo valor no log da partida.
         SmartDashboard.putNumber("Robot/In_Out/Position", In_Out_position);
         Logger.recordOutput("Robot/In_Out/Position", In_Out_position);
-        SmartDashboard.putNumber("Robot/In_Out/Volts", volts);
-        Logger.recordOutput("Robot/In_Out/Volts", volts);
+        SmartDashboard.putNumber("Robot/In_Out/Corrente", corrente);
+        Logger.recordOutput("Robot/In_Out/Corrente", corrente);
     }
 }

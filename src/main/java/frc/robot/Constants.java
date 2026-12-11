@@ -56,7 +56,7 @@ public class Constants {
         public static final double Inc_Default = 0;
 
       // INTAKE //
-        public static final double Inc_Intake = 85;
+        public static final double Inc_Intake = 15;
 
       // TOWER //
         public static final double Inc_Tower1 = -42;

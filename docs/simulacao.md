@@ -20,7 +20,7 @@ física do WPILib e os dados do CAD (pacote `frc.robot.simulation`). Nada disso 
 |---|---|---|
 | **Mechanism** | `SmartDashboard/Mecanismos` | vista de lado: elevador subindo, braço do inclinador girando, garra |
 | **3D Field** | `DriveState/Pose` (robô) e `Robot/Componentes` (partes móveis) | o robô do CAD no campo, com torre, carro e garra se mexendo (ver "Modelo 3D" abaixo) |
-| **Line Graph** | `SmartDashboard/Robot/Elevator/Position`, `SmartDashboard/Robot/Incliner/Angle`, `SmartDashboard/Robot/In_Out/Volts`, `Sim/Bateria` | posição × tempo, para ver se o PID chega no alvo, passa do ponto ou oscila |
+| **Line Graph** | `SmartDashboard/Robot/Elevator/Position`, `SmartDashboard/Robot/Incliner/Angle`, `SmartDashboard/Robot/In_Out/Corrente`, `Sim/Bateria` | posição × tempo, para ver se o PID chega no alvo, passa do ponto ou oscila |
 | **Swerve** | `DriveState/ModuleStates` e `DriveState/ModuleTargets` | as rodas |
 
 ## Modelo 3D do robô
@@ -93,7 +93,7 @@ velocidade.
 ## Peça no intake
 
 - Coletando (saída > 0,3) por 0,25 s, a peça "entra": a roda trava, a corrente sobe até 40 A e o
-  `Intake_CMD` termina como no robô (≥ 39 A).
+  `Intake_CMD` termina como no robô (≥ 26 A).
 - Soltar (saída negativa) tira a peça.
 - Para pôr ou tirar a peça à mão: mude `Sim/TemPeca` no dashboard (no AdvantageScope ou no Sim GUI → NetworkTables).
 
