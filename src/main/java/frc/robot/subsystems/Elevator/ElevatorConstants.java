@@ -54,10 +54,15 @@ public final class ElevatorConstants {
     public static final double KG = 0.465;
     /** Volts por rot/s do motor: 12 V a 5676 rpm, a rotação livre do NEO (CÓDIGO). */
     public static final double KV = 12.0 / (5676.0 / 60.0);
-    /** Velocidade máxima do perfil, rot/s do motor (ESTIMATIVA). */
-    public static final double VELOCIDADE_MAX = 60.0;
-    /** Aceleração máxima do perfil, rot/s² do motor (ESTIMATIVA). */
-    public static final double ACELERACAO_MAX = 200.0;
+    /**
+     * Velocidade máxima do perfil, rot/s do motor (EQUIPE, ajustado no robô em 11/12). Era 60:
+     * só o feedforward pedia ~8,3 V (kV·60 + kS + kG) com limite de 8,4 V, sem folga para o PID
+     * frear — no log akit_26-12-11_17-13-42 o carro passou 1,8 rot da Matriz 3 (até −21,8, perto
+     * do topo de −22) e 1,4 rot do fundo. Com 40 o feedforward fica em ~5,8 V.
+     */
+    public static final double VELOCIDADE_MAX = 40.0;
+    /** Aceleração máxima do perfil, rot/s² do motor (EQUIPE, ajustado no robô em 11/12; era 200). */
+    public static final double ACELERACAO_MAX = 120.0;
     /** Tensão máxima aplicada ao motor, 70% de 12 V (CÓDIGO). */
     public static final double TENSAO_MAX = 8.4;
     /** Erro aceito para considerar que chegou, em rotações do motor (ESTIMATIVA). */
