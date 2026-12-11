@@ -18,12 +18,12 @@ import org.littletonrobotics.junction.Logger;
  * - rotação   = (A + B) / 2  → os dois motores no mesmo sentido;
  * - inclinação = (B − A) / 2 → os dois em sentidos opostos.
  * A garra liga na posição 0 (rotação 0, inclinação 0). Se a leitura derivar, o botão
- * Pivo/ZerarAqui do dashboard zera tudo na posição atual.
+ * Pivo/ZerarAqui do dashboard zera tudo na posição atual (só com o robô desabilitado).
  *
  * Controle, a cada 20 ms, para cada eixo (com ganhos próprios):
  * 1. um perfil trapezoidal (ProfiledPIDController) leva o objetivo devagar até o pedido;
  * 2. o PID corrige o erro em relação a esse perfil, em volts (na inclinação também com D e com I,
- *    para segurar a garra quando a peça empurra);
+ *    para segurar a garra quando a peça empurra; a integral só soma depois que o perfil chega);
  * 3. o feedforward soma atrito (kS), velocidade do perfil (kV) e, só na inclinação, o peso (kG, hoje 0).
  * Depois a mistura: A = rotação − inclinação, B = rotação + inclinação. Se algum passar de
  * TENSAO_MAX, os dois diminuem na mesma razão (a proporção entre os eixos não muda).
@@ -51,7 +51,7 @@ public class Pivot_Sub extends SubsystemBase {
     /** Verdadeiro enquanto os perfis precisam recomeçar da posição atual. */
     private boolean controleParado = true;
     /** Últimas partes calculadas (para os testes e para o log). */
-    private double tensaoInc = 0.0, tensaoAtritoInc = 0.0;
+    private double tensaoInc = 0.0, tensaoAtritoInc = 0.0, tensaoIntegralInc = 0.0;
 
     /**
      * @param io                     hardware (ou nada, no replay)
@@ -60,10 +60,10 @@ public class Pivot_Sub extends SubsystemBase {
     public Pivot_Sub(PivotIO io, DoubleSupplier anguloTorreFisicoGraus) {
         this.io = io;
         this.anguloTorreFisicoGraus = anguloTorreFisicoGraus;
-        // Integral da inclinação: só soma perto do perfil (IZone) e nunca passa de
-        // ±INTEGRAL_MAX_INC_VOLTS. Os reset() do perfil (desabilitado, habilitar, zerarAqui)
-        // também zeram a soma.
-        pidInc.setIZone(IZONE_INC_GRAUS);
+        // Integral da inclinação: só soma depois que o perfil chegou no objetivo (ver periodic),
+        // com erro menor que IZONE_INC_GRAUS, e nunca passa de ±INTEGRAL_MAX_INC_VOLTS.
+        // Os reset() do perfil (desabilitado, habilitar, zerarAqui) também zeram a soma.
+        pidInc.setIZone(0);
         pidInc.setIntegratorRange(-INTEGRAL_MAX_INC_VOLTS, INTEGRAL_MAX_INC_VOLTS);
     }
 
@@ -100,8 +100,16 @@ public class Pivot_Sub extends SubsystemBase {
     /**
      * A posição atual vira o zero (rotação 0, inclinação 0). Só usar com a garra visivelmente
      * na posição 0: zera os encoders, os objetivos e recomeça os perfis parados.
+     *
+     * Só funciona com o robô DESABILITADO. Habilitado, não faz nada (só avisa no Driver Station):
+     * zerar com o controle rodando mudaria o objetivo debaixo de um comando (Tilt_CMD,
+     * Rotation_CMD) e o D veria um salto de erro, dando um tranco de até ±10 V nos motores.
      */
     public void zerarAqui() {
+        if (DriverStation.isEnabled()) {
+            DriverStation.reportWarning("Pivô: zere a garra com o robô desabilitado", false);
+            return;
+        }
         io.zerarEncoders();
         rotacao = 0.0;
         inclinacao = 0.0;
@@ -132,6 +140,18 @@ public class Pivot_Sub extends SubsystemBase {
 
     /** Parte de atrito da tensão de inclinação do último ciclo. */
     double getTensaoAtritoInclinacao() { return tensaoAtritoInc; }
+
+    /** Parte integral (I) da tensão de inclinação do último ciclo. */
+    double getTensaoIntegralInclinacao() { return tensaoIntegralInc; }
+
+    /** Posição do perfil de inclinação agora (para onde o controle está levando a garra neste ciclo). */
+    double getPerfilInclinacao() { return pidInc.getSetpoint().position; }
+
+    /** O perfil de inclinação já chegou no objetivo e parou (o movimento planejado acabou). */
+    boolean perfilInclinacaoNoObjetivo() {
+        TrapezoidProfile.State perfil = pidInc.getSetpoint();
+        return Math.abs(perfil.position - objetivoInc) < 1e-3 && Math.abs(perfil.velocity) < 1e-3;
+    }
 
     /**
      * Atrito (kS): andando, no sentido do perfil; parado e longe do objetivo, no sentido do erro
@@ -186,6 +206,11 @@ public class Pivot_Sub extends SubsystemBase {
 
             // ---- inclinação ----
             pidInc.setGoal(objetivoInc);
+            // Integral só depois que o perfil chegou: com o perfil andando, o atrito deixa a
+            // garra sempre atrás dele do mesmo lado, e a integral somaria esse atraso o
+            // movimento inteiro (chegaria no limite e passaria do objetivo no fim).
+            // IZone 0 = qualquer erro diferente de 0 zera a soma (ver PIDController do WPILib).
+            pidInc.setIZone(perfilInclinacaoNoObjetivo() ? IZONE_INC_GRAUS : 0);
             pidIncV = pidInc.calculate(inclinacao);   // P + I + D
             integralInc = KI_INC * pidInc.getAccumulatedError();   // parte do I (já dentro de pidIncV)
             double velPerfilInc = pidInc.getSetpoint().velocity;
@@ -203,6 +228,7 @@ public class Pivot_Sub extends SubsystemBase {
         }
         tensaoInc = voltsInc;
         tensaoAtritoInc = atritoInc;
+        tensaoIntegralInc = integralInc;
 
         io.setTensoes(volts[0], volts[1]);
 

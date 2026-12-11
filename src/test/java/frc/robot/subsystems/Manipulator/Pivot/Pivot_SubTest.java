@@ -157,6 +157,45 @@ class Pivot_SubTest {
     }
 
     @Test
+    void integralSoComecaDepoisQueOPerfilChega() {
+        habilitar(true);
+        io.posicionar(0, 0);
+        sub.periodic();
+        sub.setInclinacao(-42);
+        // A garra fica sempre 3° atrás do perfil, do mesmo lado (atrito no robô real).
+        int ciclosAndando = 0;
+        for (int i = 0; i < 200 && !sub.perfilInclinacaoNoObjetivo(); i++) {
+            io.posicionar(0, sub.getPerfilInclinacao() + 3);
+            sub.periodic();
+            ciclosAndando++;
+            assertEquals(0, sub.getTensaoIntegralInclinacao(), 1e-9, "ciclo " + i + " com o perfil andando");
+        }
+        assertTrue(ciclosAndando > 20, "o perfil devia levar ~1 s, levou " + ciclosAndando + " ciclos");
+        assertTrue(sub.perfilInclinacaoNoObjetivo());
+
+        // Perfil parado em −42 e a garra em −39: agora a integral soma (puxa para baixo).
+        io.posicionar(0, -39);
+        ciclos(10);
+        assertTrue(sub.getTensaoIntegralInclinacao() < -0.1, "integral = " + sub.getTensaoIntegralInclinacao());
+    }
+
+    @Test
+    void zerarAquiHabilitadoNaoFazNada() {
+        io.posicionar(30, 10);
+        sub.periodic();
+        habilitar(true);
+        sub.periodic();
+        sub.setRotacao(90);
+        sub.setInclinacao(-20);
+        sub.zerarAqui();
+        assertEquals(0, io.zeradas);
+        assertEquals(90, sub.getObjetivoRotacao(), 1e-9);
+        assertEquals(-20, sub.getObjetivoInclinacao(), 1e-9);
+        assertEquals(30, sub.getRotacao(), 1e-9);
+        assertEquals(10, sub.getInclinacao(), 1e-9);
+    }
+
+    @Test
     void zerarAquiZera() {
         io.posicionar(30, 10);
         sub.periodic();

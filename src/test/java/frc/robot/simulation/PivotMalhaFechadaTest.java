@@ -80,4 +80,19 @@ class PivotMalhaFechadaTest {
         SimTestUtil.rodar(this::passo, 2.0);
         assertEquals(15, fisica.getInclinacaoGraus(), 3.0);
     }
+
+    @Test
+    void seguraQuinzeComPecaMaisPesada() {
+        // Carga maior que a do teste acima: o tranco leva a garra a ~30° de erro, e a integral
+        // não pode ser zerada por isso (com IZONE de 10° este teste falha: para em ~26°).
+        // 3,25 V é quase o máximo da sim: com o limite de 30 A do pivô, a partir de ~3,5 V a
+        // corrente não basta para segurar (cada 1 V de carga parada pede ~9 A no NEO).
+        SimTestUtil.rodar(this::passo, 0.2);
+        SimTestUtil.habilitar(true);
+        sub.setInclinacao(15);
+        SimTestUtil.rodar(this::passo, 1.5);
+        fisica.setCargaInclinacaoVolts(3.25);
+        SimTestUtil.rodar(this::passo, 2.0);
+        assertEquals(15, fisica.getInclinacaoGraus(), 3.0);
+    }
 }
