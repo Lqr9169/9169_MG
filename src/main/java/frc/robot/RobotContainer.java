@@ -181,7 +181,7 @@ public class RobotContainer {
             // PONTUA LEVEL 3 MATRIZ //
             joystick.y().onTrue(
                 new sequential_OutTake(
-                    PivotSub, Constants.Inc_Mat3 ,Constants.Rot0,
+                    PivotSub, Constants.Inc_Mat3, Constants.Rot180,   // EQUIPE 14/12: garra girada na Matriz 3
                     In_Out_Sub, In_Out_Constants.Tensao_Outtake,
                     InclinerSub, Constants.Ang_Mat3,
                     ElevatorSub, Constants.Elev_Mat3
@@ -252,6 +252,12 @@ public class RobotContainer {
 
 
             joystick.leftBumper().and(joystick.rightBumper()).onTrue(limelight_Sub.snapshotCommand());
+
+        // GIRAR A GARRA 180° (POV para a direita) //
+            // Só muda o objetivo da rotação, SEM requisito no pivô (como os gatilhos): não cancela a
+            // sequência que estiver rodando. Com requisito, no robô (14/12), o POV no meio da Matriz 3
+            // cancelava a sequência e o RB (disparo) não fazia mais nada. Para voltar ao 0, Back.
+            joystick.povRight().onTrue(Commands.runOnce(() -> PivotSub.setRotacao(Constants.Rot180)));
 
         // AJUSTE FINO DA INCLINAÇÃO DA GARRA (gatilhos, sem o bumper esquerdo) //
             // Gatilho esquerdo: +1° por ciclo; direito: −1° por ciclo (o esquerdo tem prioridade).

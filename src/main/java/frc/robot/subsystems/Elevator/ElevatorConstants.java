@@ -24,6 +24,26 @@ public final class ElevatorConstants {
     /** Curso máximo para subir, negativo = sobe (EQUIPE, medido no robô). */
     public static final double POSICAO_MAX_SUBIDA_ROT = -22.0;
 
+    // ---- centímetros ----
+    /**
+     * Quanto o carro sobe por rotação do motor, em cm: coroa 18T #25 (passo 0,635 cm) e caixa 9:1
+     * → 18 × 0,635 / 9 = 1,27 cm (EQUIPE). Se medir no robô e não bater, corrija aqui: todos os
+     * setpoints em cm passam por esta conta.
+     */
+    public static final double CM_POR_ROTACAO = 18 * 0.635 / 9.0;
+    /** Curso máximo em cm (o mesmo POSICAO_MAX_SUBIDA_ROT): ≈ 27,9 cm. */
+    public static final double CURSO_MAX_CM = cmDeRotacoes(POSICAO_MAX_SUBIDA_ROT);
+
+    /** Altura em cm (positivo = subiu) → rotações do motor (negativo = subiu). */
+    public static double rotacoesDeCm(double cm) {
+        return -cm / CM_POR_ROTACAO;
+    }
+
+    /** Rotações do motor (negativo = subiu) → altura em cm (positivo = subiu). */
+    public static double cmDeRotacoes(double rot) {
+        return -rot * CM_POR_ROTACAO;
+    }
+
     /**
      * Só vale o fim de curso quando o encoder está a menos disto do zero, em rotações (CÓDIGO).
      * Uma leitura falsa do fim de curso lá em cima zeraria o encoder e deixaria o corte do topo

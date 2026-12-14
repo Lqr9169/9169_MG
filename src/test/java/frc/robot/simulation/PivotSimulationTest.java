@@ -69,9 +69,10 @@ class PivotSimulationTest {
 
     @Test
     void reducoesMedidas() {
-        // Medidas da equipe em 14/12: 90° de inclinação = −6,155 voltas em (B − A) / 2 e
-        // 180° de rotação = −7,185 voltas em (A + B) / 2.
+        // Medidas da equipe em 14/12: 90° de inclinação = −6,155 voltas em (B − A) / 2. A rotação
+        // medida à mão (−7,185 voltas como 180°) era na verdade ~175°: no robô, 180° do código
+        // giravam só ~175°.
         assertEquals(-90, PivotConstants.inclinacaoGraus(6.7, -5.61), 0.5);
-        assertEquals(-180, PivotConstants.rotacaoGraus(-7.3, -7.07), 0.5);
+        assertEquals(-175, PivotConstants.rotacaoGraus(-7.3, -7.07), 0.5);
     }
 }
