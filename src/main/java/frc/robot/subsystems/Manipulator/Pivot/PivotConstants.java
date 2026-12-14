@@ -13,23 +13,28 @@ public class PivotConstants {
     public static final int Inc_Up = 17;     // EQUIPE: SparkMax A
     public static final int Inc_Down = 18;   // EQUIPE: SparkMax B
 
-    // --- Redução do motor até o eixo ---
-    // ESTIMATIVA (11/12): medida antiga × 3,61 do estágio 4:1 adicionado; substituir pela medida
-    // com a garra girada 90° à mão. Cada motor agora tem MAXPlanetary 5:1 + 4:1 (o cartucho "4:1"
-    // é 3,61:1 de verdade; planetário, não inverte o sentido). Medidas antigas (EQUIPE, só com o
-    // estágio 5:1): A = 3,8095202445983887 e B = 3,833329677581787.
-    // Como medir: ver docs/simulacao.md, seção "Pivô e intake".
-    public final static double PivotGearBoxA = 3.8095202445983887 * 3.61;   // ≈ 13,75
-    public final static double PivotGearBoxB = 3.833329677581787 * 3.61;    // ≈ 13,84
+    // --- Redução do motor até a garra, por eixo ---
+    // EQUIPE (medido em 14/12, garra movida à mão com o robô desabilitado, MAXPlanetary 5:1 + 4:1
+    // nos dois motores). O diferencial dá reduções DIFERENTES para os dois eixos:
+    //   inclinação: da vertical (0) até a horizontal (90°), A = 6,7 e B = −5,61 voltas do motor
+    //               → (B − A) / 2 = −6,155 voltas para 90° → 24,62 voltas por volta da garra;
+    //   rotação:    girada 180°, A = −7,3 e B = −7,07 → (A + B) / 2 = −7,185 voltas para 180°
+    //               → 14,37 voltas por volta da garra.
+    // Conferência: o outro lado da inclinação (A = −3,18, B = 4,35 → 3,77 voltas) foi lido como
+    // 62° (28° do chão); com 24,62 daria 55°, dentro do erro de ler o ângulo com o celular.
+    // Os dois motores têm a mesma redução: a "rotação junto" dos dois lados da inclinação deu
+    // quase igual (+0,59 e +0,55), o que é um giro da garra e não diferença entre as caixas.
+    public static final double REDUCAO_INC = 6.155 / 0.25;   // ≈ 24,62
+    public static final double REDUCAO_ROT = 7.185 / 0.5;    // ≈ 14,37
 
-    // --- Limites dos eixos (graus) ---
-    // ATENÇÃO: o curso real da garra ainda NÃO foi medido. Antes do primeiro teste habilitado,
-    // mover a garra à mão até cada batente, ler Robot/Pivot/InclinacaoAtual e RotacaoAtual e
-    // trocar estes valores pelo curso medido (com uns graus de folga antes do batente).
-    public static final double INC_MIN_GRAUS = -52;   // EQUIPE: curso da inclinação, para baixo (a medir)
-    public static final double INC_MAX_GRAUS = 25;    // EQUIPE: curso da inclinação, para cima (a medir)
-    public static final double ROT_MIN_GRAUS = -10;   // EQUIPE: curso da rotação (a medir)
-    public static final double ROT_MAX_GRAUS = 190;   // EQUIPE: curso da rotação (a medir)
+    // --- Limites dos eixos (graus reais da garra) ---
+    // Inclinação: setpoints de Constants (−23,5 a +8,4) com 10° de folga. Curso físico medido:
+    // −90° (horizontal) a ~+55°/62°, então os limites ficam bem antes dos batentes.
+    public static final double INC_MIN_GRAUS = -34;   // EQUIPE: Inc_Tower1 (−23,5) − 10
+    public static final double INC_MAX_GRAUS = 18;    // EQUIPE: Inc_Intake (8,4) + 10
+    // Rotação: ATENÇÃO, o curso mínimo e máximo da rotação ainda NÃO foi medido.
+    public static final double ROT_MIN_GRAUS = -10;   // EQUIPE: Rot0 − 10 (a medir)
+    public static final double ROT_MAX_GRAUS = 190;   // EQUIPE: Rot180 + 10 (a medir)
 
     // --- Elétrica ---
     public static final double TENSAO_MAX = 10.0;   // EQUIPE: deixa folga de 2 V sobre a bateria
@@ -40,8 +45,8 @@ public class PivotConstants {
 
     // --- Ganhos (volts, graus, graus/s) ---
     // Inclinação: PID com perfil. ATENÇÃO: os valores abaixo saíram da SIMULAÇÃO, e a planta
-    // simulada é uma ESTIMATIVA (PIVO_INERCIA 0,02 kg·m² por lado, redução ~13,8:1 também
-    // estimada, sem atrito). O robô real pode ser bem diferente: confirmar com cuidado, começando
+    // simulada é uma ESTIMATIVA (PIVO_INERCIA 0,02 kg·m² por lado, sem atrito; reduções
+    // medidas em 14/12: 24,6:1 na inclinação e 14,4:1 na rotação). O robô real pode ser bem diferente: confirmar com cuidado, começando
     // com o robô seguro e subindo/baixando um ganho por vez, olhando Pivo/Inclinacao/* no log.
     // Refeitos em 11/12 para a redução nova (5:1 + 4:1): com ~3,6× mais redução, cada volt dá
     // ~3,6× mais aceleração na garra, e o KD antigo (0,015) passou a fazer a malha oscilar.
@@ -51,6 +56,8 @@ public class PivotConstants {
     // SparkMax aplicar só ~3 V com a garra sendo empurrada; quem decide o pico é o limite de
     // corrente, não os ganhos. A sim segura até ~3,25 V de carga (3,5 V não segura), como antes;
     // mas, com a redução nova, os mesmos volts no motor são ~3,6× mais torque na garra.
+    // 14/12: conferidos de novo com as reduções medidas (inclinação 24,6:1, ~1,8× a estimativa
+    // de 13,8): continuam passando nos três testes, inclusive com KP e KD ±30%.
     // Margem na sim (KI 1): todas as combinações de KP 0,21–0,39 e KD 0,0021–0,0039 (±30%)
     // passam nos três testes. KD 0,015 (o antigo) oscila; KI ≥ 4 oscila com carga.
     // ESTIMATIVA (sim): V por grau de erro. Não baixar muito: com a carga de 3,25 V o erro só
@@ -75,11 +82,10 @@ public class PivotConstants {
     // sim sem atrito; com 0,018 passava ~20°) e para no alvo. Estável de 0,045 a 0,1.
     public static final double KP_ROT = 0.0015 * 12 * 3.61;
 
-    // CÓDIGO: kV = 12 V / velocidade livre do NEO (5676 rpm) no eixo, em graus/s. Já sai da
-    // redução: com ~13,8:1 a velocidade livre da garra é ~2470 °/s e kV ≈ 0,0049 V por °/s.
-    private static final double REDUCAO_MEDIA = (PivotGearBoxA + PivotGearBoxB) / 2.0;
-    public static final double KV_INC = 12.0 / (5676.0 / 60.0 / REDUCAO_MEDIA * 360.0);
-    public static final double KV_ROT = KV_INC;   // mesmo motor e mesma redução
+    // CÓDIGO: kV = 12 V / velocidade livre do NEO (5676 rpm) no eixo, em graus/s. Sai da
+    // redução de cada eixo: inclinação ~1380 °/s livre (kV ≈ 0,0087), rotação ~2370 °/s (≈ 0,0051).
+    public static final double KV_INC = 12.0 / (5676.0 / 60.0 / REDUCAO_INC * 360.0);
+    public static final double KV_ROT = 12.0 / (5676.0 / 60.0 / REDUCAO_ROT * 360.0);
 
     // ESTIMATIVA (sim): volts para vencer o atrito. Começa em 0: na sim (sem atrito) o kS
     // trocando de sinal em volta da banda morta faz a inclinação oscilar (ciclo-limite); com a
@@ -108,5 +114,22 @@ public class PivotConstants {
     /** Rotações do motor → graus do eixo, dada a redução. */
     public static double grausDoMotor(double rotacoesMotor, double reducao) {
         return rotacoesMotor / reducao * 360.0;
+    }
+
+    /** Rotação da garra (graus) a partir das voltas dos motores A e B. */
+    public static double rotacaoGraus(double rotacoesA, double rotacoesB) {
+        return grausDoMotor((rotacoesA + rotacoesB) / 2.0, REDUCAO_ROT);
+    }
+
+    /** Inclinação da garra (graus) a partir das voltas dos motores A e B. */
+    public static double inclinacaoGraus(double rotacoesA, double rotacoesB) {
+        return grausDoMotor((rotacoesB - rotacoesA) / 2.0, REDUCAO_INC);
+    }
+
+    /** O contrário das duas acima: {voltas de A, voltas de B} para uma rotação e inclinação (graus). */
+    public static double[] rotacoesDosMotores(double rotacaoGraus, double inclinacaoGraus) {
+        double comum = rotacaoGraus / 360.0 * REDUCAO_ROT;
+        double diferenca = inclinacaoGraus / 360.0 * REDUCAO_INC;
+        return new double[] {comum - diferenca, comum + diferenca};
     }
 }

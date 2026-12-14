@@ -51,22 +51,25 @@ public class Constants {
         public static final double Elev_Mat3 = -20.025;     // 12:1 -> -26.7
 
     // MANIPULATOR TILT POSITIONS //
+    // Graus REAIS da garra (0 = vertical), desde 14/12. Os valores antigos estavam em "graus" de
+    // uma redução que não era a real; foram convertidos × 0,56 para a garra ir às MESMAS
+    // posições físicas de antes (ver PivotConstants.REDUCAO_INC).
 
       // DEFAULT //
         public static final double Inc_Default = 0;
 
       // INTAKE //
-        public static final double Inc_Intake = 15;
+        public static final double Inc_Intake = 8.4;   // antes 15 (graus do código antigo)
 
       // TOWER //
-        public static final double Inc_Tower1 = -42;
-        public static final double Inc_Tower2 = -21.87;
+        public static final double Inc_Tower1 = -23.5;   // antes -42 (graus do código antigo)
+        public static final double Inc_Tower2 = -12.3;   // antes -21.87 (graus do código antigo)
         public static final double Inc_Tower3 = 0;
 
       // MATRIZ //
-        public static final double Inc_Mat1 = -35.343;
-        public static final double Inc_Mat2 = -8.427;
-        public static final double Inc_Mat3 = -12;
+        public static final double Inc_Mat1 = -19.8;   // antes -35.343 (graus do código antigo)
+        public static final double Inc_Mat2 = -4.7;   // antes -8.427 (graus do código antigo)
+        public static final double Inc_Mat3 = -6.7;   // antes -12 (graus do código antigo)
 
     // MANIPIULATOR ROTATOR POSITIONS //
 

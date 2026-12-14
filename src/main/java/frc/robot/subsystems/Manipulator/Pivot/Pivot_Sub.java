@@ -169,10 +169,8 @@ public class Pivot_Sub extends SubsystemBase {
         io.updateInputs(inputs);
         Logger.processInputs("Pivot", inputs);
 
-        double anguloA = grausDoMotor(inputs.posicaoRotacoes[0], PivotGearBoxA);
-        double anguloB = grausDoMotor(inputs.posicaoRotacoes[1], PivotGearBoxB);
-        rotacao = (anguloA + anguloB) / 2.0;
-        inclinacao = (anguloB - anguloA) / 2.0;
+        rotacao = rotacaoGraus(inputs.posicaoRotacoes[0], inputs.posicaoRotacoes[1]);
+        inclinacao = inclinacaoGraus(inputs.posicaoRotacoes[0], inputs.posicaoRotacoes[1]);
 
         // Partes da tensão de cada eixo. Ficam 0 quando o controle está parado.
         double pidRotV = 0, atritoRot = 0, velRotV = 0, voltsRot = 0;

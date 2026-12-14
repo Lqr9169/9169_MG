@@ -48,10 +48,10 @@ public final class SimConstants {
     public static final double INC_INICIAL_GRAUS = 0;
 
     // ---- pivô diferencial (SparkMax 17 e 18) ----
-    /** Rotações do motor por volta da saída (PivotConstants; ESTIMATIVA de ~13,8:1 até medir de novo). */
-    public static final double PIVO_REDUCAO_A = frc.robot.subsystems.Manipulator.Pivot.PivotConstants.PivotGearBoxA;
-    public static final double PIVO_REDUCAO_B = frc.robot.subsystems.Manipulator.Pivot.PivotConstants.PivotGearBoxB;
-    /** Inércia da garra vista por cada motor, na saída (kg·m²). ESTIMATIVA. */
+    /** Voltas do motor por volta da garra, por eixo (PivotConstants; medidas em 14/12). */
+    public static final double PIVO_REDUCAO_ROT = frc.robot.subsystems.Manipulator.Pivot.PivotConstants.REDUCAO_ROT;
+    public static final double PIVO_REDUCAO_INC = frc.robot.subsystems.Manipulator.Pivot.PivotConstants.REDUCAO_INC;
+    /** Inércia da garra em cada eixo, na saída, por motor (kg·m²; o eixo tem o dobro). ESTIMATIVA. */
     public static final double PIVO_INERCIA = 0.02;
 
     // ---- intake (SparkMax 19) ----

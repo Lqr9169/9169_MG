@@ -20,8 +20,8 @@ class Pivot_SubTest {
         int zeradas = 0;
 
         @Override public void updateInputs(PivotIOInputs in) {
-            // graus da garra → rotações do motor (o contrário de grausDoMotor)
-            in.posicaoRotacoes = new double[] {grausA / 360.0 * PivotGearBoxA, grausB / 360.0 * PivotGearBoxB};
+            // graus da garra → voltas dos motores (o contrário das contas do Pivot_Sub)
+            in.posicaoRotacoes = rotacoesDosMotores((grausA + grausB) / 2.0, (grausB - grausA) / 2.0);
             in.velocidadeRotacoesPorSeg = new double[] {0, 0};
         }
         @Override public void setTensoes(double a, double b) { voltsA = a; voltsB = b; }
@@ -72,15 +72,15 @@ class Pivot_SubTest {
     @Test
     void objetivoCortadoNosLimites() {
         sub.setInclinacao(80);
-        assertEquals(25, sub.getObjetivoInclinacao(), 1e-9);
+        assertEquals(INC_MAX_GRAUS, sub.getObjetivoInclinacao(), 1e-9);
         sub.setRotacao(-90);
-        assertEquals(-10, sub.getObjetivoRotacao(), 1e-9);
+        assertEquals(ROT_MIN_GRAUS, sub.getObjetivoRotacao(), 1e-9);
     }
 
     @Test
     void gatilhoNaoPassaDoLimite() {
         for (int i = 0; i < 500; i++) sub.ajustarInclinacao(1);
-        assertEquals(25, sub.getObjetivoInclinacao(), 1e-9);
+        assertEquals(INC_MAX_GRAUS, sub.getObjetivoInclinacao(), 1e-9);
     }
 
     @Test
@@ -161,7 +161,7 @@ class Pivot_SubTest {
         habilitar(true);
         io.posicionar(0, 0);
         sub.periodic();
-        sub.setInclinacao(-42);
+        sub.setInclinacao(-30);
         // A garra fica sempre 3° atrás do perfil, do mesmo lado (atrito no robô real).
         int ciclosAndando = 0;
         for (int i = 0; i < 200 && !sub.perfilInclinacaoNoObjetivo(); i++) {
@@ -173,8 +173,8 @@ class Pivot_SubTest {
         assertTrue(ciclosAndando > 20, "o perfil devia levar ~1 s, levou " + ciclosAndando + " ciclos");
         assertTrue(sub.perfilInclinacaoNoObjetivo());
 
-        // Perfil parado em −42 e a garra em −39: agora a integral soma (puxa para baixo).
-        io.posicionar(0, -39);
+        // Perfil parado em −30 e a garra em −27: agora a integral soma (puxa para baixo).
+        io.posicionar(0, -27);
         ciclos(10);
         assertTrue(sub.getTensaoIntegralInclinacao() < -0.1, "integral = " + sub.getTensaoIntegralInclinacao());
     }
