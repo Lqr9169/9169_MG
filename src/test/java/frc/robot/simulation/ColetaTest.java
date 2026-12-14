@@ -124,6 +124,30 @@ class ColetaTest {
     }
 
     @Test
+    void toqueNoBComElevadorNoAltoEsperaOElevadorDescer() {
+        // Robô em 14/12: da Matriz 3 (elevador no alto), um toque rápido no B fazia a torre ir
+        // para 45 junto com o elevador descendo, e ela balançava.
+        elevador.setAlturaCm(Constants.Elev_Mat3);
+        SimTestUtil.rodar(this::passo, 2.5);
+        assertTrue(elevador.getPosicao() < -15, "elevador devia estar no alto: " + elevador.getPosicao());
+        double objetivoAntes = inclinador.getObjetivoGraus();
+
+        ligarBotaoB();
+        bApertado = true;
+        SimTestUtil.rodar(this::passo, 0.08);   // toque
+        bApertado = false;
+        for (int i = 0; i < 200 && elevador.getAlturaCm() >= sequential_Intake.ELEVADOR_BAIXO_CM; i++) {
+            assertEquals(objetivoAntes, inclinador.getObjetivoGraus(), 1e-9,
+                "a torre mexeu com o elevador em " + elevador.getPosicao());
+            SimTestUtil.rodar(this::passo, SimConstants.DT);
+        }
+        assertTrue(elevador.getAlturaCm() < sequential_Intake.ELEVADOR_BAIXO_CM, "o elevador não desceu");
+        SimTestUtil.rodar(this::passo, 3.0);
+        assertTransporte();
+        assertEquals(1, voltasIniciadas);
+    }
+
+    @Test
     void soltarBSemPecaParaORolo() {
         semPeca = true;
         ligarBotaoB();

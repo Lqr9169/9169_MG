@@ -289,4 +289,29 @@ class Elevator_SubTest {
         sub.periodic();
         assertFalse(sub.noObjetivo());
     }
+
+    @Test
+    void centimetros() {
+        assertEquals(1.27, CM_POR_ROTACAO, 1e-9);
+        assertEquals(-20, rotacoesDeCm(25.4), 1e-9);              // 25,4 cm = 20 voltas, subindo = negativo
+        assertEquals(25.4, cmDeRotacoes(-20), 1e-9);
+        assertEquals(27.94, CURSO_MAX_CM, 1e-9);
+        sub.setAlturaCm(25.4);
+        assertEquals(-20, sub.getObjetivo(), 1e-9);
+        sub.setAlturaCm(100);                                     // além do curso: fica no topo
+        assertEquals(POSICAO_MAX_SUBIDA_ROT, sub.getObjetivo(), 1e-9);
+        io.posicao = -10;
+        sub.periodic();
+        assertEquals(12.7, sub.getAlturaCm(), 1e-9);
+    }
+
+    @Test
+    void setpointsDoConstantsCabemNoCurso() {
+        double[] alturas = {frc.robot.Constants.Elev_Default, frc.robot.Constants.Elev_Tower1,
+            frc.robot.Constants.Elev_Tower2, frc.robot.Constants.Elev_Tower3, frc.robot.Constants.Elev_Mat1,
+            frc.robot.Constants.Elev_Mat2, frc.robot.Constants.Elev_Mat3};
+        for (double cm : alturas) {
+            assertTrue(cm >= 0 && cm <= CURSO_MAX_CM, cm + " cm fora do curso (0 a " + CURSO_MAX_CM + ")");
+        }
+    }
 }

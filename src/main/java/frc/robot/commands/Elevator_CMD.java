@@ -5,17 +5,18 @@ import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.subsystems.Elevator.Elevator_Sub;
 
 
+/** Leva o elevador a uma altura em cm (0 = embaixo, positivo = sobe) e termina ao chegar. */
 public class Elevator_CMD extends Command {
 
   private final Elevator_Sub ElevatorSub;
 
-  private double setpoint;
+  private double alturaCm;
 
-  public Elevator_CMD(Elevator_Sub ElevatorSub, double setpoint) {
+  public Elevator_CMD(Elevator_Sub ElevatorSub, double alturaCm) {
 
     this.ElevatorSub = ElevatorSub;
 
-    this.setpoint = setpoint;
+    this.alturaCm = alturaCm;
 
     addRequirements(ElevatorSub);
   }
@@ -23,7 +24,7 @@ public class Elevator_CMD extends Command {
   @Override
   public void initialize() {
 
-    ElevatorSub.setObjetivo(setpoint);
+    ElevatorSub.setAlturaCm(alturaCm);
   }
 
   @Override

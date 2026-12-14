@@ -24,6 +24,16 @@ public final class sequential_Intake {
     /** Nome da volta ao transporte (aparece no log de comandos). */
     public static final String NOME_VOLTA = "VoltarAoTransporte";
 
+    /**
+     * A volta só mexe o inclinador com o carro do elevador abaixo disto (cm; era −3 rotações).
+     * No robô (log 15-53-58), um toque rápido no B com o elevador no alto (−20) mandava o elevador
+     * descer e, junto, a torre de 23 para 45: com o carro descendo rápido, a torre ficava 10° atrás
+     * do perfil, passava 8–9° do objetivo e balançava (e, uma vez, levou a garra a oscilar).
+     */
+    public static final double ELEVADOR_BAIXO_CM = 3.8;
+    /** Espera máxima pelo elevador antes de seguir a volta mesmo assim. */
+    public static final double ESPERA_ELEVADOR_S = 1.5;
+
     /** ESTIMATIVA: no autônomo não há botão para soltar; sem peça em 3 s, desiste e volta. */
     public static final double TEMPO_LIMITE_AUTONOMO_S = 3.0;
 
@@ -55,9 +65,11 @@ public final class sequential_Intake {
     /**
      * Volta à posição de transporte (a do fim da sequência antiga), com os tempos limite de hoje.
      * Não usa o intake: o comando padrão dele segura a peça, se tiver, ou deixa o rolo parado.
+     * Primeiro espera o carro do elevador descer (sem mandar nele: só lê a posição).
      */
-    public static Command voltarAoTransporte(Pivot_Sub PivotSub, Incliner_Sub InclinerSub) {
+    public static Command voltarAoTransporte(Pivot_Sub PivotSub, Incliner_Sub InclinerSub, Elevator_Sub Elevator) {
         return Commands.sequence(
+            Commands.waitUntil(() -> Elevator.getAlturaCm() < ELEVADOR_BAIXO_CM).withTimeout(ESPERA_ELEVADOR_S),
             Commands.parallel(
                 new Angle_CMD(InclinerSub, Constants.Ang_Default),
                 new Tilt_CMD(PivotSub, Constants.Inc_Default).withTimeout(0.5)
@@ -83,7 +95,7 @@ public final class sequential_Intake {
                                        Incliner_Sub InclinerSub, double InclinerSet,
                                        Elevator_Sub Elevator, double SetElevator) {
         return ateAPeca(PivotSub, setpointMA, setpointMR, In_Out_Sub, velo_In, InclinerSub, InclinerSet, Elevator, SetElevator)
-            .finallyDo(() -> CommandScheduler.getInstance().schedule(agendarVolta(PivotSub, InclinerSub)));
+            .finallyDo(() -> CommandScheduler.getInstance().schedule(agendarVolta(PivotSub, InclinerSub, Elevator)));
     }
 
     /**
@@ -91,13 +103,13 @@ public final class sequential_Intake {
      * do ciclo). Se outro comando já pegou a garra ou o inclinador (o piloto apertou outra
      * sequência e ela interrompeu a coleta), não volta: o comando novo manda.
      */
-    private static Command agendarVolta(Pivot_Sub PivotSub, Incliner_Sub InclinerSub) {
+    private static Command agendarVolta(Pivot_Sub PivotSub, Incliner_Sub InclinerSub, Elevator_Sub Elevator) {
         return new FunctionalCommand(
             () -> {},
             () -> {
                 CommandScheduler scheduler = CommandScheduler.getInstance();
                 if (scheduler.requiring(PivotSub) == null && scheduler.requiring(InclinerSub) == null) {
-                    scheduler.schedule(voltarAoTransporte(PivotSub, InclinerSub));
+                    scheduler.schedule(voltarAoTransporte(PivotSub, InclinerSub, Elevator));
                 }
             },
             interrompido -> {},
@@ -112,7 +124,7 @@ public final class sequential_Intake {
                                          Elevator_Sub Elevator, double SetElevator) {
         return ateAPeca(PivotSub, setpointMA, setpointMR, In_Out_Sub, velo_In, InclinerSub, InclinerSet, Elevator, SetElevator)
             .withTimeout(TEMPO_LIMITE_AUTONOMO_S)
-            .andThen(voltarAoTransporte(PivotSub, InclinerSub))
+            .andThen(voltarAoTransporte(PivotSub, InclinerSub, Elevator))
             .withName("Coleta");
     }
 }
