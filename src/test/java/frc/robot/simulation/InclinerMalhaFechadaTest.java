@@ -40,17 +40,17 @@ class InclinerMalhaFechadaTest {
     void vaiDeEmPeAteDeitadaESegura() {
         SimTestUtil.rodar(this::passo, 0.2);   // desabilitado: acerta o encoder interno
         SimTestUtil.habilitar(true);
-        sub.setObjetivo(80);
+        sub.setObjetivo(InclinerConstants.ANGULO_MAX_GRAUS);
         SimTestUtil.rodar(this::passo, 3.0);
-        assertEquals(80, fisica.getAnguloGraus(), 2.0);
+        assertEquals(InclinerConstants.ANGULO_MAX_GRAUS, fisica.getAnguloGraus(), 2.0);
         assertTrue(sub.noObjetivo());
         assertTrue(fisica.getAnguloGraus() < InclinerConstants.SOFT_LIMIT_FRENTE_GRAUS);
         // o encoder interno do NEO acompanha o Through Bore (unidades e sentido certos)
-        assertEquals(fisica.getAnguloGraus(), io.lider().getEncoder().getPosition(), 1.0);
+        assertEquals(fisica.getAnguloGraus(), io.lider().getEncoder().getPosition() * InclinerConstants.GRAUS_POR_ROTACAO_MOTOR, 1.0);
 
         altura = 0.34;   // carro sobe com a torre deitada: mais peso, continua segurando
         SimTestUtil.rodar(this::passo, 2.0);
-        assertEquals(80, fisica.getAnguloGraus(), 2.0);
+        assertEquals(InclinerConstants.ANGULO_MAX_GRAUS, fisica.getAnguloGraus(), 2.0);
     }
 
     @Test
@@ -65,9 +65,9 @@ class InclinerMalhaFechadaTest {
             edu.wpi.first.wpilibj.simulation.SimHooks.stepTiming(SimConstants.DT);
             menor = Math.min(menor, fisica.getAnguloGraus());
         }
-        assertEquals(-2, fisica.getAnguloGraus(), 1.5);
+        assertEquals(InclinerConstants.ANGULO_MIN_GRAUS, fisica.getAnguloGraus(), 1.5);
         assertTrue(menor > InclinerConstants.SOFT_LIMIT_TRAS_GRAUS, "passou do soft limit: " + menor);
-        assertEquals(fisica.getAnguloGraus(), io.lider().getEncoder().getPosition(), 1.0);
+        assertEquals(fisica.getAnguloGraus(), io.lider().getEncoder().getPosition() * InclinerConstants.GRAUS_POR_ROTACAO_MOTOR, 1.0);
     }
 
     @Test
@@ -89,13 +89,13 @@ class InclinerMalhaFechadaTest {
     void throughBoreCaiComATorreDeitadaECarroEmCimaEElaNaoDespenca() {
         SimTestUtil.rodar(this::passo, 0.2);
         SimTestUtil.habilitar(true);
-        sub.setObjetivo(80);
+        sub.setObjetivo(InclinerConstants.ANGULO_MAX_GRAUS);
         SimTestUtil.rodar(this::passo, 3.0);
         altura = 0.34;
         throughBore.setConnected(false);
         SimTestUtil.rodar(this::passo, 5.0);
         assertEquals(Incliner_Sub.FonteAngulo.ENCODER_MOTOR, sub.getFonteAngulo());
-        assertEquals(80, fisica.getAnguloGraus(), 2.0);
+        assertEquals(InclinerConstants.ANGULO_MAX_GRAUS, fisica.getAnguloGraus(), 2.0);
 
         // sem o Through Bore o comando para a vertical ainda funciona
         sub.setObjetivo(0);

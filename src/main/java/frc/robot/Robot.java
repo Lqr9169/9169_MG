@@ -26,6 +26,8 @@ public class Robot extends LoggedRobot {
     
     private final RobotContainer container;
     private EnergyLogger energyLogger;
+    /** Avisa no Driver Station quando a bateria cai rápido ou está baixa com o robô parado. */
+    private MonitorBateria monitorBateria;
     private ComponentesLogger componentesLogger;
     private RobotSim robotSim;   // só existe na simulação
 
@@ -176,7 +178,10 @@ public class Robot extends LoggedRobot {
 
         // Depois de todos os configure, para o log registrar a configuracao que ficou de fato nos SparkMax.
         // No replay não há PDH nem motores para ler: a energia já está no log original.
-        if (Constants.CURRENT_MODE != Constants.Mode.REPLAY) energyLogger = new EnergyLogger(container);
+        if (Constants.CURRENT_MODE != Constants.Mode.REPLAY) {
+            energyLogger = new EnergyLogger(container);
+            monitorBateria = new MonitorBateria();   // no replay a tensão já está no log original
+        }
         componentesLogger = new ComponentesLogger(container);   // modelo 3D no AdvantageScope
     }
 
@@ -186,6 +191,7 @@ public class Robot extends LoggedRobot {
         CommandScheduler.getInstance().run();
 
         if (energyLogger != null) energyLogger.periodic();
+        if (monitorBateria != null) monitorBateria.periodic();
         componentesLogger.periodic();
     }
 

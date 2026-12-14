@@ -16,7 +16,11 @@ public class sequential_Intake extends SequentialCommandGroup{
     
     public sequential_Intake(Pivot_Sub PivotSub, double setpointMA, double setpointMR, In_Out_Sub In_Out_Sub, double velo_In, Incliner_Sub InclinerSub, double InclinerSet, Elevator_Sub Elevator, double SetElevator){
         addCommands(
-            new Elevator_CMD(Elevator, SetElevator),
+            // Tempo limite: com o elevador já perto de baixo (ex.: −0,24 indo para −1), o erro fica
+            // pouco acima da tolerância (0,5) e o P (0,039) dá só ~3% de saída, que não move o
+            // elevador. Sem o limite, o comando nunca terminava e o botão B não fazia nada
+            // (visto no log de 11/12: 37 apertos de B, elevador parado em −0,24).
+            new Elevator_CMD(Elevator, SetElevator).withTimeout(1.5),
             new ParallelCommandGroup(
                 new Rotation_CMD(PivotSub, setpointMR).withTimeout(0.5),
                 new Angle_CMD(InclinerSub, InclinerSet)

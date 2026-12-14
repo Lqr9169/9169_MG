@@ -23,6 +23,7 @@ import frc.robot.commands.OutTake_CMD;
 import frc.robot.commands.sequential_Intake;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.Limelight_Sub;
 import frc.robot.subsystems.Elevator.Elevator_Sub;
 import frc.robot.subsystems.Incliner.InclinerIO;
 import frc.robot.subsystems.Incliner.InclinerIOSpark;
@@ -71,6 +72,7 @@ public class RobotContainer {
     // e grava no log qual autônomo foi escolhido em cada partida.
     private final LoggedDashboardChooser<Command> autoChooser;
 
+
     private boolean robotCentricMode = false;
     private boolean autonomousMode = false;
 
@@ -83,6 +85,7 @@ public class RobotContainer {
         public final Incliner_Sub InclinerSub;
         /** SparkMax e Through Bore do inclinador (só EnergyLogger e simulação usam). Nulo no replay. */
         public final InclinerIOSpark inclinerHardware;
+        private final Limelight_Sub limelight_Sub;
 
     // NAMEDCOMMANDS //
         private final NamedCommandsRegistry namedCommandsRegistry;
@@ -98,6 +101,7 @@ public class RobotContainer {
             InclinerSub = new Incliner_Sub(
                 inclinerHardware != null ? inclinerHardware : new InclinerIO() {},
                 () -> ModeloRobo.alturaDoEncoder(ElevatorSub.getPosicao()));
+            limelight_Sub = new Limelight_Sub();
 
         // NAMEDCOMMANDS //
             namedCommandsRegistry = 
@@ -118,7 +122,7 @@ public class RobotContainer {
             // PONTUA LEVEL 1 MATRIZ //
             joystick.a().onTrue(
                 new sequential_OutTake(
-                    PivotSub, Constants.Inc_Mat1, Constants.Rot180,
+                    PivotSub, Constants.Inc_Mat1, Constants.Rot0,
                     In_Out_Sub, In_Out_Constants.Speed_Outtake,
                     InclinerSub, Constants.Ang_Mat1,
                     ElevatorSub, Constants.Elev_Mat1
@@ -128,7 +132,7 @@ public class RobotContainer {
             // PONTUA LEVEL 2 MATRIZ //
             joystick.x().onTrue(
                 new sequential_OutTake(
-                    PivotSub, Constants.Inc_Mat2,Constants.Rot180,
+                    PivotSub, Constants.Inc_Mat2,Constants.Rot0,
                     In_Out_Sub, In_Out_Constants.Speed_Outtake,
                     InclinerSub,Constants.Ang_Mat2,
                     ElevatorSub, Constants.Elev_Mat2
@@ -138,7 +142,7 @@ public class RobotContainer {
             // PONTUA LEVEL 3 MATRIZ //
             joystick.y().onTrue(
                 new sequential_OutTake(
-                    PivotSub, Constants.Inc_Mat3 ,Constants.Rot180,
+                    PivotSub, Constants.Inc_Mat3 ,Constants.Rot0,
                     In_Out_Sub, In_Out_Constants.Speed_Outtake,
                     InclinerSub, Constants.Ang_Mat3,
                     ElevatorSub, Constants.Elev_Mat3
@@ -161,7 +165,7 @@ public class RobotContainer {
             // PONTUA LEVEL 2 TOWER //
                 joystick.x().and(left_Bumper).onTrue(
                     new sequential_OutTake(
-                        PivotSub, Constants.Inc_Tower2,Constants.Rot180,
+                        PivotSub, Constants.Inc_Tower2,Constants.Rot0,
                         In_Out_Sub, In_Out_Constants.Speed_OuttakeT,
                         InclinerSub,Constants.Ang_Tower2,
                         ElevatorSub, Constants.Elev_Tower2
@@ -171,7 +175,7 @@ public class RobotContainer {
             // PONTUA LEVEL 3 TOWER //
                 joystick.y().and(left_Bumper).onTrue(
                     new sequential_OutTake(
-                        PivotSub, Constants.Inc_Tower3 ,Constants.Rot180,
+                        PivotSub, Constants.Inc_Tower3 ,Constants.Rot0,
                         In_Out_Sub, In_Out_Constants.Speed_OuttakeT,
                         InclinerSub, Constants.Ang_Tower3,
                         ElevatorSub, Constants.Elev_Tower3
@@ -204,6 +208,9 @@ public class RobotContainer {
                     In_Out_Sub
                 )
             );
+
+
+            joystick.leftBumper().and(joystick.rightBumper()).onTrue(limelight_Sub.snapshotCommand());
 
         //////////////////////////////////////////////////////////////////////////
          

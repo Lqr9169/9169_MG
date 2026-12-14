@@ -25,7 +25,7 @@ public class Pivot_Sub extends SubsystemBase{
     public double rotAtual, incAtual;
     
     private PIDController pidRot, pidInc;
-    private double Kp1 = 0.001, Kp2 = 0.001;
+    private double Kp1 = 0.0015, Kp2 = 0.0015;
 
     private SlewRateLimiter rampA, rampB;
 
@@ -53,8 +53,8 @@ public class Pivot_Sub extends SubsystemBase{
     public void setInclinacao(double graus) {
 
         speed = 0.2;
-        Kp1 = 0.0022;
-        Kp2 = 0.0022;
+        Kp1 = 0.0025;
+        Kp2 = 0.0025;
         alvoInc = graus;
     }
 

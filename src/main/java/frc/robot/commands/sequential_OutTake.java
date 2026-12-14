@@ -18,13 +18,13 @@ public class sequential_OutTake extends SequentialCommandGroup{
         addCommands(
             new ParallelCommandGroup(
                 new Angle_CMD(InclinerSub, InclinerSet),
-                new Rotation_CMD(PivotSub, setpointMR).withTimeout(1)
+                new Rotation_CMD(PivotSub, setpointMR).withTimeout(1),
+                new Elevator_CMD(ElevatorSub, ElevatorSet)
                 ),
 
-            new ParallelCommandGroup(
-                new Elevator_CMD(ElevatorSub, ElevatorSet),
-                new Tilt_CMD(PivotSub, setpointMA).withTimeout(1)
-                ),    
+            
+                new Tilt_CMD(PivotSub, setpointMA).withTimeout(1),
+                   
             
             
             new WaitUntilCommand(RobotContainer.joystick.button(Constants.Right_Bumper)),
