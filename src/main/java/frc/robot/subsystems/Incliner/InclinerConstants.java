@@ -44,11 +44,11 @@ public final class InclinerConstants {
     /**
      * Limites do código. Não há batente mecânico perto da vertical nem da horizontal (EQUIPE).
      * Trás: a posição em pé medida (o lado seguro; a reta 1:1 diria −22, que passaria da vertical).
-     * Frente: 2° abaixo da horizontal, onde fica o intake (70, testado no robô).
+     * Frente: a posição do intake, 8° do encoder abaixo da horizontal (76; era 70, EQUIPE 14/12).
      * Qualquer objetivo fora daqui é cortado.
      */
     public static final double ANGULO_MIN_GRAUS = ENCODER_VERTICAL_GRAUS;
-    public static final double ANGULO_MAX_GRAUS = ENCODER_HORIZONTAL_GRAUS + 2.0;
+    public static final double ANGULO_MAX_GRAUS = ENCODER_HORIZONTAL_GRAUS + 8.0;
     /**
      * Soft limits gravados no SparkMax, um pouco além dos limites do código. É a segunda camada:
      * vale mesmo se o código do robô travar ou tiver um bug.

@@ -91,7 +91,7 @@ public class Constants {
         public static final double Ang_Mat1 = 67;
         public static final double Ang_Mat2 = 38.7;
         public static final double Ang_Mat3 = 23;
-        public static final double Ang_Intake = 70;   // 2° abaixo da horizontal (68), medido no robô em 11/12
+        public static final double Ang_Intake = 76;   // EQUIPE 14/12: 8° do encoder (~9,5° da torre) abaixo da horizontal (68); antes 70
         
   // BUTTONS //
 

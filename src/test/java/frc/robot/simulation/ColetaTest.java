@@ -210,7 +210,7 @@ class ColetaTest {
         assertEquals(Constants.Ang_Default, inclinador.getObjetivoGraus(), 1e-9, "a volta devia ter começado");
         assertEquals(Constants.Inc_Default, pivo.getObjetivoInclinacao(), 1e-9, "a volta devia ter começado");
 
-        // A volta (inclinador de 70 a 45, depois a rotação) termina o comando do autônomo.
+        // A volta (inclinador de 76 a 45, depois a rotação) termina o comando do autônomo.
         double tempo = 3.5;
         while (CommandScheduler.getInstance().isScheduled(coleta) && tempo < 10) {
             SimTestUtil.rodar(this::passo, SimConstants.DT);
