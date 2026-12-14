@@ -9,54 +9,67 @@ import edu.wpi.first.math.system.plant.LinearSystemId;
 import edu.wpi.first.wpilibj.simulation.DCMotorSim;
 
 /**
- * Pivô diferencial simulado: um motor simulado por SparkMax (17 = A, 18 = B), cada um com
- * metade da garra como carga. Rotação e inclinação saem das mesmas contas do Pivot_Sub:
- * rotação = (A + B) / 2 e inclinação = (B − A) / 2.
+ * Pivô diferencial simulado (SparkMax 17 = A, 18 = B), por eixo: o diferencial tem reduções
+ * diferentes para girar e para inclinar, então cada eixo é um sistema com os dois NEO.
+ * - rotação: os dois motores no mesmo sentido, tensão (A + B) / 2, redução PIVO_REDUCAO_ROT;
+ * - inclinação: em sentidos opostos, tensão (B − A) / 2, redução PIVO_REDUCAO_INC.
+ * Volta de cada motor = parte da rotação ∓ parte da inclinação (as mesmas contas do Pivot_Sub).
  */
 public class PivotSimulation {
-    private final Lado a, b;
+    private static final DCMotor DOIS_NEO = DCMotor.getNEO(2);
+
+    private final SparkMaxSim sparkA, sparkB;
+    private final DCMotorSim eixoRot, eixoInc;
+    private double cargaIncVolts = 0.0;
 
     public PivotSimulation(SparkMax motorA, SparkMax motorB) {
-        a = new Lado(motorA, PIVO_REDUCAO_A);
-        b = new Lado(motorB, PIVO_REDUCAO_B);
+        motorA.getEncoder();   // cria os encoders simulados da REV
+        motorB.getEncoder();
+        sparkA = new SparkMaxSim(motorA, DCMotor.getNEO(1));
+        sparkB = new SparkMaxSim(motorB, DCMotor.getNEO(1));
+        // Cada eixo: dois NEO e a inércia dos dois lados.
+        eixoRot = new DCMotorSim(
+            LinearSystemId.createDCMotorSystem(DOIS_NEO, 2 * PIVO_INERCIA, PIVO_REDUCAO_ROT), DOIS_NEO);
+        eixoInc = new DCMotorSim(
+            LinearSystemId.createDCMotorSystem(DOIS_NEO, 2 * PIVO_INERCIA, PIVO_REDUCAO_INC), DOIS_NEO);
     }
 
-    public void update(double dtSegundos, double tensaoBateria) {
-        a.update(dtSegundos, tensaoBateria);
-        b.update(dtSegundos, tensaoBateria);
+    /**
+     * Carga externa equivalente empurrando a inclinação (como a peça), em volts por motor: volts
+     * positivos empurram a inclinação para cima. Fica ligada até ser trocada; 0 desliga.
+     */
+    public void setCargaInclinacaoVolts(double volts) {
+        cargaIncVolts = volts;
     }
 
-    /** Mesma conta do Pivot_Sub: posição do encoder / redução × 360. */
-    public double getAnguloAGraus() { return a.anguloSaidaGraus(); }
-    public double getAnguloBGraus() { return b.anguloSaidaGraus(); }
-    public double getRotacaoGraus() { return (getAnguloAGraus() + getAnguloBGraus()) / 2.0; }
-    public double getInclinacaoGraus() { return (getAnguloBGraus() - getAnguloAGraus()) / 2.0; }
-    public double getCorrenteAmps() { return a.corrente() + b.corrente(); }
+    public void update(double dt, double vbus) {
+        double rotRpm = eixoRot.getAngularVelocityRPM() * PIVO_REDUCAO_ROT;   // no motor
+        double incRpm = eixoInc.getAngularVelocityRPM() * PIVO_REDUCAO_INC;
+        sparkA.iterate(rotRpm - incRpm, vbus, dt);
+        sparkB.iterate(rotRpm + incRpm, vbus, dt);
+        double voltsA = sparkA.getAppliedOutput() * vbus;
+        double voltsB = sparkB.getAppliedOutput() * vbus;
 
-    private static final class Lado {
-        private final SparkMaxSim sparkSim;
-        private final double reducao;
-        private final DCMotorSim motor;
+        eixoRot.setInputVoltage((voltsA + voltsB) / 2.0);
+        eixoInc.setInputVoltage((voltsB - voltsA) / 2.0 + cargaIncVolts);
+        eixoRot.update(dt);
+        eixoInc.update(dt);
 
-        Lado(SparkMax spark, double reducao) {
-            spark.getEncoder();   // cria o encoder simulado da REV
-            this.sparkSim = new SparkMaxSim(spark, DCMotor.getNEO(1));
-            this.reducao = reducao;
-            this.motor = new DCMotorSim(
-                LinearSystemId.createDCMotorSystem(DCMotor.getNEO(1), PIVO_INERCIA, reducao), DCMotor.getNEO(1));
-        }
+        double rot = eixoRot.getAngularPositionRotations() * PIVO_REDUCAO_ROT;
+        double inc = eixoInc.getAngularPositionRotations() * PIVO_REDUCAO_INC;
+        sparkA.getRelativeEncoderSim().setPosition(rot - inc);
+        sparkB.getRelativeEncoderSim().setPosition(rot + inc);
+        double velRot = eixoRot.getAngularVelocityRPM() * PIVO_REDUCAO_ROT;
+        double velInc = eixoInc.getAngularVelocityRPM() * PIVO_REDUCAO_INC;
+        sparkA.getRelativeEncoderSim().setVelocity(velRot - velInc);
+        sparkB.getRelativeEncoderSim().setVelocity(velRot + velInc);
+    }
 
-        void update(double dt, double vbus) {
-            double rpmMotor = motor.getAngularVelocityRPM() * reducao;
-            sparkSim.iterate(rpmMotor, vbus, dt);
-            motor.setInputVoltage(sparkSim.getAppliedOutput() * vbus);
-            motor.update(dt);
-            double rotacoesMotor = motor.getAngularPositionRotations() * reducao;
-            sparkSim.getRelativeEncoderSim().setPosition(rotacoesMotor);
-            sparkSim.getRelativeEncoderSim().setVelocity(motor.getAngularVelocityRPM() * reducao);
-        }
+    public double getRotacaoGraus() { return eixoRot.getAngularPositionRotations() * 360.0; }
+    public double getInclinacaoGraus() { return eixoInc.getAngularPositionRotations() * 360.0; }
 
-        double anguloSaidaGraus() { return motor.getAngularPositionRotations() * 360.0; }
-        double corrente() { return Math.abs(motor.getCurrentDrawAmps()); }
+    /** Corrente somada dos dois motores (cada eixo já soma os dois NEO). */
+    public double getCorrenteAmps() {
+        return Math.abs(eixoRot.getCurrentDrawAmps()) + Math.abs(eixoInc.getCurrentDrawAmps());
     }
 }

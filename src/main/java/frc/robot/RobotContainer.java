@@ -35,6 +35,10 @@ import frc.robot.subsystems.Incliner.InclinerIOSpark;
 import frc.robot.subsystems.Incliner.Incliner_Sub;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Constants;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Sub;
+import frc.robot.subsystems.Manipulator.Intake_OutTake.IntakeIO;
+import frc.robot.subsystems.Manipulator.Intake_OutTake.IntakeIOSpark;
+import frc.robot.subsystems.Manipulator.Pivot.PivotIO;
+import frc.robot.subsystems.Manipulator.Pivot.PivotIOSpark;
 import frc.robot.subsystems.Manipulator.Pivot.Pivot_Sub;
 
 
@@ -85,7 +89,11 @@ public class RobotContainer {
 
     // SUBSISTEMAS //
         public final Pivot_Sub PivotSub;
+        /** SparkMax 17 e 18 do pivô (só EnergyLogger e simulação usam). Nulo no replay. */
+        public final PivotIOSpark pivotHardware;
         public final In_Out_Sub In_Out_Sub;
+        /** SparkMax 19 do rolo (só EnergyLogger e simulação usam). Nulo no replay. */
+        public final IntakeIOSpark intakeHardware;
         public final Elevator_Sub ElevatorSub;
         /** SparkMax e fim de curso do elevador (só EnergyLogger e simulação usam). Nulo no replay. */
         public final ElevatorIOSpark elevatorHardware;
@@ -100,8 +108,16 @@ public class RobotContainer {
     public RobotContainer() {
         
         // SUBSISTEMAS //
-            PivotSub = new Pivot_Sub();
-            In_Out_Sub = new In_Out_Sub();
+            // No replay não há hardware: as leituras do pivô vêm do log.
+            pivotHardware = Constants.CURRENT_MODE == Constants.Mode.REPLAY ? null : new PivotIOSpark();
+            PivotSub = new Pivot_Sub(
+                pivotHardware != null ? pivotHardware : new PivotIO() {},
+                this::inclinacaoFisicaGraus);   // só é lido no periodic, quando o inclinador já existe
+            // No replay não há hardware: as leituras do intake vêm do log.
+            intakeHardware = Constants.CURRENT_MODE == Constants.Mode.REPLAY ? null : new IntakeIOSpark();
+            In_Out_Sub = new In_Out_Sub(intakeHardware != null ? intakeHardware : new IntakeIO() {});
+            // Comando padrão do rolo: segura a peça se tiver, senão fica parado.
+            In_Out_Sub.setDefaultCommand(In_Out_Sub.comandoSegurar());
             // No replay não há hardware: as leituras do elevador vêm do log.
             elevatorHardware = Constants.CURRENT_MODE == Constants.Mode.REPLAY ? null : new ElevatorIOSpark();
             ElevatorSub = new Elevator_Sub(
@@ -124,6 +140,9 @@ public class RobotContainer {
         SmartDashboard.putData("Elevator/Caracterizar",
             new ElevatorCaracterizacao_CMD(ElevatorSub, this::inclinacaoFisicaGraus));
 
+        // Zera rotação e inclinação da garra onde ela está (usar com a garra visivelmente no 0).
+        SmartDashboard.putData("Pivo/ZerarAqui", Commands.runOnce(PivotSub::zerarAqui).ignoringDisable(true));
+
         autoChooser = new LoggedDashboardChooser<>("Autonomous", AutoBuilder.buildAutoChooser());
 
         configureBindings();
@@ -143,7 +162,7 @@ public class RobotContainer {
             joystick.a().onTrue(
                 new sequential_OutTake(
                     PivotSub, Constants.Inc_Mat1, Constants.Rot0,
-                    In_Out_Sub, In_Out_Constants.Speed_Outtake,
+                    In_Out_Sub, In_Out_Constants.Tensao_Outtake,
                     InclinerSub, Constants.Ang_Mat1,
                     ElevatorSub, Constants.Elev_Mat1
                 )
@@ -153,7 +172,7 @@ public class RobotContainer {
             joystick.x().onTrue(
                 new sequential_OutTake(
                     PivotSub, Constants.Inc_Mat2,Constants.Rot0,
-                    In_Out_Sub, In_Out_Constants.Speed_Outtake,
+                    In_Out_Sub, In_Out_Constants.Tensao_Outtake,
                     InclinerSub,Constants.Ang_Mat2,
                     ElevatorSub, Constants.Elev_Mat2
                 )
@@ -163,7 +182,7 @@ public class RobotContainer {
             joystick.y().onTrue(
                 new sequential_OutTake(
                     PivotSub, Constants.Inc_Mat3 ,Constants.Rot0,
-                    In_Out_Sub, In_Out_Constants.Speed_Outtake,
+                    In_Out_Sub, In_Out_Constants.Tensao_Outtake,
                     InclinerSub, Constants.Ang_Mat3,
                     ElevatorSub, Constants.Elev_Mat3
                 )
@@ -176,7 +195,7 @@ public class RobotContainer {
                 joystick.a().and(left_Bumper).onTrue(
                     new sequential_OutTake(
                         PivotSub, Constants.Inc_Tower1, Constants.Rot0,
-                        In_Out_Sub, In_Out_Constants.Speed_OuttakeT,
+                        In_Out_Sub, In_Out_Constants.Tensao_OuttakeT,
                         InclinerSub, Constants.Ang_Tower1,
                         ElevatorSub, Constants.Elev_Tower1
                     )
@@ -186,7 +205,7 @@ public class RobotContainer {
                 joystick.x().and(left_Bumper).onTrue(
                     new sequential_OutTake(
                         PivotSub, Constants.Inc_Tower2,Constants.Rot0,
-                        In_Out_Sub, In_Out_Constants.Speed_OuttakeT,
+                        In_Out_Sub, In_Out_Constants.Tensao_OuttakeT,
                         InclinerSub,Constants.Ang_Tower2,
                         ElevatorSub, Constants.Elev_Tower2
                     )
@@ -196,17 +215,19 @@ public class RobotContainer {
                 joystick.y().and(left_Bumper).onTrue(
                     new sequential_OutTake(
                         PivotSub, Constants.Inc_Tower3 ,Constants.Rot0,
-                        In_Out_Sub, In_Out_Constants.Speed_OuttakeT,
+                        In_Out_Sub, In_Out_Constants.Tensao_OuttakeT,
                         InclinerSub, Constants.Ang_Tower3,
                         ElevatorSub, Constants.Elev_Tower3
                     )
                 );
      
         // COLETA //
-            joystick.b().onTrue(
-                new sequential_Intake(
+            // Enquanto apertado: vai até a peça. Com a peça, ou ao soltar o B antes, a garra e o
+            // inclinador voltam à posição de transporte (a volta não depende mais do botão).
+            joystick.b().whileTrue(
+                sequential_Intake.coletaTeleop(
                     PivotSub, Constants.Inc_Intake, Constants.Rot0,
-                    In_Out_Sub, In_Out_Constants.Speed_Intake,
+                    In_Out_Sub, In_Out_Constants.Tensao_Intake,
                     InclinerSub, Constants.Ang_Intake,
                     ElevatorSub, Constants.Elev_Default
                 )
@@ -215,7 +236,7 @@ public class RobotContainer {
         // BOTÃO PARA PONTUAR FORA DO SEQUENTIAL //
             joystick.start().onTrue(
                 new OutTake_CMD(
-                    In_Out_Sub, In_Out_Constants.Speed_OuttakeT
+                    In_Out_Sub, In_Out_Constants.Tensao_OuttakeT
                 )
             );
 
@@ -231,6 +252,16 @@ public class RobotContainer {
 
 
             joystick.leftBumper().and(joystick.rightBumper()).onTrue(limelight_Sub.snapshotCommand());
+
+        // AJUSTE FINO DA INCLINAÇÃO DA GARRA (gatilhos, sem o bumper esquerdo) //
+            // Gatilho esquerdo: +1° por ciclo; direito: −1° por ciclo (o esquerdo tem prioridade).
+            // Sem requisito no pivô: só mexe no objetivo, não interrompe a sequência que estiver rodando.
+            Trigger gatilhoEsquerdo = new Trigger(() -> joystick.getLeftTriggerAxis() > 0.05);
+            Trigger gatilhoDireito = new Trigger(() -> joystick.getRightTriggerAxis() > 0.05);
+            gatilhoEsquerdo.and(left_Bumper.negate()).whileTrue(
+                Commands.run(() -> PivotSub.ajustarInclinacao(1)));
+            gatilhoDireito.and(gatilhoEsquerdo.negate()).and(left_Bumper.negate()).whileTrue(
+                Commands.run(() -> PivotSub.ajustarInclinacao(-1)));
 
         //////////////////////////////////////////////////////////////////////////
          

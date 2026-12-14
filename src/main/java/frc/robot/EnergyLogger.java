@@ -57,7 +57,7 @@ public class EnergyLogger {
         pdh = new PowerDistribution(Constants.PDH_ID, ModuleType.kRev);
 
         // ---------------- Motores ----------------
-        // SparkMax: limite esperado = o smartCurrentLimit do globalConfig em Robot.robotInit.
+        // SparkMax: limite esperado = o smartCurrentLimit (LIMITE_CORRENTE_SPARK) configurado em cada IOSpark.
         if (container.elevatorHardware != null) {
             adicionarSpark(container.elevatorHardware.lider(), ElevatorConstants.Elev_ME, "Elevador E", "Elevador", "elevador");
             adicionarSpark(container.elevatorHardware.seguidor(), ElevatorConstants.Elev_MD, "Elevador D", "Elevador", "elevador");
@@ -67,9 +67,13 @@ public class EnergyLogger {
             adicionarSpark(container.inclinerHardware.seguidor(), InclinerConstants.Ang_MD, "Ângulo D", "Ângulo", "angulo");
         }
         // Pivo e diferencial: cada motor tem saida propria, entao fica fora do alerta de par.
-        adicionarSpark(container.PivotSub.Pivot1, PivotConstants.Inc_Up, "Pivô A", "Pivô", null);
-        adicionarSpark(container.PivotSub.Pivot2, PivotConstants.Inc_Down, "Pivô B", "Pivô", null);
-        adicionarSpark(container.In_Out_Sub.Manipulator_SPK, In_Out_Constants.Intake_Motor, "Manipulador", "Manipulador", null);
+        if (container.pivotHardware != null) {
+            adicionarSpark(container.pivotHardware.motorA(), PivotConstants.Inc_Up, "Pivô A", "Pivô", null);
+            adicionarSpark(container.pivotHardware.motorB(), PivotConstants.Inc_Down, "Pivô B", "Pivô", null);
+        }
+        if (container.intakeHardware != null) {
+            adicionarSpark(container.intakeHardware.motor(), In_Out_Constants.Intake_Motor, "Manipulador", "Manipulador", null);
+        }
 
         // TalonFX do swerve: ordem dos modulos em TunerConstants = FE, FD, TE, TD.
         String[] modulos = {"FE", "FD", "TE", "TD"};

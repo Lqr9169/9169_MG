@@ -10,7 +10,6 @@ public class Tilt_CMD extends Command {
   private final Pivot_Sub PivotSub;
 
   private double setpoint;
-  private double erro;
 
   public Tilt_CMD(Pivot_Sub PivotSub, double graus) {
 
@@ -28,17 +27,11 @@ public class Tilt_CMD extends Command {
   }
 
   @Override
-  public void execute() {
-      
-    erro = setpoint - PivotSub.incAtual; 
-  }
-
-  @Override
   public void end(boolean interrupted) {}
 
   @Override
   public boolean isFinished() {
 
-    return Math.abs(erro) <= 3;
+    return PivotSub.inclinacaoNoObjetivo();
   }
 }

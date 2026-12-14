@@ -10,7 +10,6 @@ public class Rotation_CMD extends Command {
   private final Pivot_Sub PivotSub;
 
   private double setpoint;
-  private double erro;
 
   public Rotation_CMD(Pivot_Sub PivotSub, double angulo) {
 
@@ -28,12 +27,6 @@ public class Rotation_CMD extends Command {
   }
 
   @Override
-  public void execute() {
-      
-    erro = setpoint - PivotSub.rotAtual;
-  }
-
-  @Override
   public void end(boolean interrupted) {
     
   }
@@ -41,6 +34,6 @@ public class Rotation_CMD extends Command {
   @Override
   public boolean isFinished() {
 
-    return Math.abs(erro) < 5;
+    return PivotSub.rotacaoNoObjetivo();
   }
 }
