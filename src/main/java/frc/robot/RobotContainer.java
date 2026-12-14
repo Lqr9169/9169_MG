@@ -19,13 +19,13 @@ import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.commands.sequential_OutTake;
 import frc.robot.commands.sequential_outTake_Auto;
 import frc.robot.commands.Absolute0;
+import frc.robot.commands.DriveToCube;
 import frc.robot.commands.ElevatorCaracterizacao_CMD;
 import frc.robot.commands.Intake_CMD;
 import frc.robot.commands.OutTake_CMD;
 import frc.robot.commands.sequential_Intake;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
-import frc.robot.subsystems.Limelight_Sub;
 import frc.robot.subsystems.Elevator.ElevatorIO;
 import frc.robot.subsystems.Elevator.ElevatorIOSpark;
 import frc.robot.subsystems.Elevator.Elevator_Sub;
@@ -33,6 +33,8 @@ import frc.robot.subsystems.Incliner.InclinerConstants;
 import frc.robot.subsystems.Incliner.InclinerIO;
 import frc.robot.subsystems.Incliner.InclinerIOSpark;
 import frc.robot.subsystems.Incliner.Incliner_Sub;
+import frc.robot.subsystems.Limelight_Vision.CubeVision;
+import frc.robot.subsystems.Limelight_Vision.Limelight_Sub;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Constants;
 import frc.robot.subsystems.Manipulator.Intake_OutTake.In_Out_Sub;
 import frc.robot.subsystems.Manipulator.Pivot.Pivot_Sub;
@@ -87,6 +89,7 @@ public class RobotContainer {
         public final Pivot_Sub PivotSub;
         public final In_Out_Sub In_Out_Sub;
         public final Elevator_Sub ElevatorSub;
+        public final CubeVision cubeVisionSub;
         /** SparkMax e fim de curso do elevador (só EnergyLogger e simulação usam). Nulo no replay. */
         public final ElevatorIOSpark elevatorHardware;
         public final Incliner_Sub InclinerSub;
@@ -113,6 +116,7 @@ public class RobotContainer {
                 inclinerHardware != null ? inclinerHardware : new InclinerIO() {},
                 () -> ModeloRobo.alturaDoEncoder(ElevatorSub.getPosicao()));
             limelight_Sub = new Limelight_Sub();
+            cubeVisionSub = new CubeVision();
 
         // NAMEDCOMMANDS //
             namedCommandsRegistry = 
@@ -230,7 +234,8 @@ public class RobotContainer {
             );
 
 
-            joystick.leftBumper().and(joystick.rightBumper()).onTrue(limelight_Sub.snapshotCommand());
+            joystick.leftBumper().whileTrue(new DriveToCube(drivetrain, cubeVisionSub));
+
 
         //////////////////////////////////////////////////////////////////////////
          
