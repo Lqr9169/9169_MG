@@ -93,9 +93,12 @@ public class PivotConstants {
     // No robô real, com atrito (agora com um estágio a mais), pode ser preciso subir aos poucos
     // (ex.: 0,1 V por vez).
     public static final double KS_INC = 0.0;
-    // ESTIMATIVA: idem. Na sim sem atrito estes 0,3 V fazem a rotação passar do alvo (ver KP_ROT);
-    // no robô o atrito da caixa deve consumir esta tensão.
-    public static final double KS_ROT = 0.3;
+    // EQUIPE (robô, 14/12): era 0,3 V e fez a garra TREMER parada (log 15-28-42): com o perfil
+    // parado e o erro passando de BANDA_MORTA_KS_GRAUS, o kS troca de sinal a cada ciclo
+    // (±0,3 V) e a rotação fica indo e voltando ±3° sem parar, levando a inclinação junto.
+    // Zerado como na inclinação; se a rotação não chegar no alvo por atrito, subir aos poucos
+    // (0,05 V por vez) olhando Pivo/Rotacao/TensaoAtrito.
+    public static final double KS_ROT = 0.0;
     public static final double KG_INC = 0;     // EQUIPE: sem feedforward de gravidade por enquanto
 
     // --- Perfis de movimento (graus/s e graus/s²) ---
