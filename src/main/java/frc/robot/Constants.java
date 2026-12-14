@@ -28,7 +28,7 @@ public class Constants {
 
     /** ID CAN do PDH (REV). 1 e o padrao de fabrica; confira no REV Hardware Client. */
     public static final int PDH_ID = 1;
-    /** smartCurrentLimit aplicado a todos os SparkMax (globalConfig em Robot.robotInit). */
+    /** smartCurrentLimit aplicado a todos os SparkMax (configurado em cada IOSpark). */
     public static final int LIMITE_CORRENTE_SPARK = 40;
 
   // POSITIONS //
@@ -51,22 +51,25 @@ public class Constants {
         public static final double Elev_Mat3 = -20.025;     // 12:1 -> -26.7
 
     // MANIPULATOR TILT POSITIONS //
+    // Graus REAIS da garra (0 = vertical), desde 14/12. Os valores antigos estavam em "graus" de
+    // uma redução que não era a real; foram convertidos × 0,56 para a garra ir às MESMAS
+    // posições físicas de antes (ver PivotConstants.REDUCAO_INC).
 
       // DEFAULT //
         public static final double Inc_Default = 0;
 
       // INTAKE //
-        public static final double Inc_Intake = 15;
+        public static final double Inc_Intake = 8.4;   // antes 15 (graus do código antigo)
 
       // TOWER //
-        public static final double Inc_Tower1 = -42;
-        public static final double Inc_Tower2 = -21.87;
+        public static final double Inc_Tower1 = -23.5;   // antes -42 (graus do código antigo)
+        public static final double Inc_Tower2 = -12.3;   // antes -21.87 (graus do código antigo)
         public static final double Inc_Tower3 = 0;
 
       // MATRIZ //
-        public static final double Inc_Mat1 = -35.343;
-        public static final double Inc_Mat2 = -8.427;
-        public static final double Inc_Mat3 = -12;
+        public static final double Inc_Mat1 = -19.8;   // antes -35.343 (graus do código antigo)
+        public static final double Inc_Mat2 = -4.7;   // antes -8.427 (graus do código antigo)
+        public static final double Inc_Mat3 = -6.7;   // antes -12 (graus do código antigo)
 
     // MANIPIULATOR ROTATOR POSITIONS //
 
@@ -88,7 +91,7 @@ public class Constants {
         public static final double Ang_Mat1 = 67;
         public static final double Ang_Mat2 = 38.7;
         public static final double Ang_Mat3 = 23;
-        public static final double Ang_Intake = 70;   // 2° abaixo da horizontal (68), medido no robô em 11/12
+        public static final double Ang_Intake = 80;   // EQUIPE 14/12: 12° do encoder (~14° da torre) abaixo da horizontal (68); antes 70
         
   // BUTTONS //
 

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
+import frc.robot.subsystems.Manipulator.Pivot.PivotConstants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,13 +30,20 @@ class PivotSimulationTest {
 
     private void passo() { sim.update(DT, 12.0); }
 
+    /**
+     * Quanto do movimento "vaza" para o outro eixo em malha aberta. Os dois motores têm a mesma
+     * redução, então com tensões iguais (ou opostas) o outro eixo fica parado. Folga de 2%.
+     */
+    private static final double VAZAMENTO_MAX = 0.02;
+
     @Test
     void mesmoSentidoGira() {
         a.set(0.3);
         b.set(0.3);
         SimTestUtil.rodar(this::passo, 1.0);
         assertTrue(sim.getRotacaoGraus() > 10, "rotação " + sim.getRotacaoGraus());
-        assertTrue(Math.abs(sim.getInclinacaoGraus()) < 1, "inclinação " + sim.getInclinacaoGraus());
+        assertTrue(Math.abs(sim.getInclinacaoGraus()) < VAZAMENTO_MAX * sim.getRotacaoGraus(),
+            "inclinação " + sim.getInclinacaoGraus() + " com rotação " + sim.getRotacaoGraus());
     }
 
     @Test
@@ -44,7 +52,8 @@ class PivotSimulationTest {
         b.set(0.3);
         SimTestUtil.rodar(this::passo, 1.0);
         assertTrue(sim.getInclinacaoGraus() > 10, "inclinação " + sim.getInclinacaoGraus());
-        assertTrue(Math.abs(sim.getRotacaoGraus()) < 1, "rotação " + sim.getRotacaoGraus());
+        assertTrue(Math.abs(sim.getRotacaoGraus()) < VAZAMENTO_MAX * sim.getInclinacaoGraus(),
+            "rotação " + sim.getRotacaoGraus() + " com inclinação " + sim.getInclinacaoGraus());
     }
 
     @Test
@@ -52,7 +61,17 @@ class PivotSimulationTest {
         a.set(0.3);
         b.set(-0.2);
         SimTestUtil.rodar(this::passo, 1.0);
-        assertEquals(a.getEncoder().getPosition() / PIVO_REDUCAO_A * 360, sim.getAnguloAGraus(), 1e-3);
-        assertEquals(b.getEncoder().getPosition() / PIVO_REDUCAO_B * 360, sim.getAnguloBGraus(), 1e-3);
+        double voltasA = a.getEncoder().getPosition();
+        double voltasB = b.getEncoder().getPosition();
+        assertEquals(PivotConstants.rotacaoGraus(voltasA, voltasB), sim.getRotacaoGraus(), 1e-3);
+        assertEquals(PivotConstants.inclinacaoGraus(voltasA, voltasB), sim.getInclinacaoGraus(), 1e-3);
+    }
+
+    @Test
+    void reducoesMedidas() {
+        // Medidas da equipe em 14/12: 90° de inclinação = −6,155 voltas em (B − A) / 2 e
+        // 180° de rotação = −7,185 voltas em (A + B) / 2.
+        assertEquals(-90, PivotConstants.inclinacaoGraus(6.7, -5.61), 0.5);
+        assertEquals(-180, PivotConstants.rotacaoGraus(-7.3, -7.07), 0.5);
     }
 }

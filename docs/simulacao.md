@@ -90,10 +90,108 @@ Se o `Estado` disser:
 O log de `Elevator/` (no AdvantageScope) mostra a tensão de cada parte: PID, atrito, peso e
 velocidade.
 
+## Pivô e intake
+
+**Pivô (garra com dois motores):** inclinação = (B − A) / 2 e rotação = (A + B) / 2. Limites:
+**−52..25°** na inclinação e **−10..190°** na rotação (o curso real **não foi medido**: confira no robô).
+A garra tem de estar na **posição 0 quando o robô é ligado**. Se a leitura derivar (ou se ligou com a
+garra fora do 0), ponha a garra no 0 e aperte **Pivo/ZerarAqui** no dashboard **com o robô
+desabilitado**. Habilitado, o botão não faz nada (só mostra um aviso no Driver Station): zerar com o
+controle rodando daria um tranco nos motores.
+
+O SparkMax de cada motor do pivô tem limite de corrente de **30 A** (`PivotConstants.LIMITE_CORRENTE`),
+menor que os 40 A dos outros NEO: se a garra bater no chassi ou o curso real acabar antes dos limites do
+código, o motor esquenta menos. Na simulação, com 30 A, a garra segura uma carga de até ~3,25 V
+no motor (3,5 V já não segura). Esse máximo quase não depende da redução: parado, cada 1 V de carga
+pede ~9 A no NEO. Mas, com a redução nova (24,6:1 na inclinação), os mesmos volts no motor são bem mais torque
+na garra do que eram com a antiga. Só suba esse limite depois de ver no robô se ela segura a peça.
+
+**Redução do pivô (`REDUCAO_INC` e `REDUCAO_ROT`):** cada motor tem MAXPlanetary 5:1 + 4:1, e o
+diferencial dá uma redução para cada eixo. Medido em 14/12, com a garra movida à mão e o robô
+desabilitado, lendo `Robot/Pivot/EncoderA` e `EncoderB` (voltas do motor):
+
+| Medida | A | B | Conta | Redução |
+|---|---|---|---|---|
+| Inclinação até a horizontal (90°) | 6,7 | −5,61 | (B − A) / 2 = −6,155 | **24,62:1** |
+| Rotação de 180° | −7,3 | −7,07 | (A + B) / 2 = −7,185 | **14,37:1** |
+| Inclinação máxima do outro lado (~55–62°) | −3,18 | 4,35 | (B − A) / 2 = 3,77 | conferência |
+
+A redução antiga do código (~13,8, uma só para os dois eixos) estava errada na inclinação: os
+`Inc_*` de `Constants` foram convertidos × 0,56 para graus reais (0 = garra vertical), indo às
+mesmas posições físicas de antes. Os `Rot*` ficaram iguais (180 já era ~173° real).
+Para medir de novo: garra no 0, ligar o robô (os encoders começam em 0), mover à mão até um
+ângulo conhecido e fazer as contas acima (90° = 0,25 volta da garra, 180° = 0,5).
+
+**Botão B:** funciona enquanto estiver apertado. Solto **antes** de pegar a peça, a garra volta ao
+transporte. Depois que pegou a peça, a volta sempre termina, mesmo soltando o B. No autônomo
+"coleta" não há botão: sem peça em 3 s, ele desiste e volta ao transporte.
+
+**Intake:** puxa com `Tensao_Intake` (6 V). Segurando a peça usa `Tensao_Hold` (2,4 V) com limite de
+corrente de **15 A** (`Intake/LimiteCorrente`), para o motor não esquentar parado. Nos outros estados o
+limite volta a 40 A.
+
+**O que olhar no log (AdvantageScope):**
+
+| Chave | O que mostra |
+|---|---|
+| `Pivo/Inclinacao/Objetivo`, `Perfil`, `Posicao` | para onde pediu, o caminho suave até lá e onde a garra está |
+| `Pivo/Inclinacao/TensaoPID`, `TensaoIntegral`, `TensaoAtrito`, `TensaoPeso`, `TensaoVelocidade` | cada parte da tensão (a integral já está dentro da `TensaoPID`) |
+| `Pivo/Inclinacao/Estado`, `Pivo/Rotacao/Estado` | `Desabilitado` ou `Controlando` |
+| `Pivo/Rotacao/...` | o mesmo para a rotação (sem integral nem peso) |
+| `Pivot/correnteAmps`, `Pivot/temperaturaC` | corrente e temperatura dos motores A e B |
+| `Pivo/TensaoA`, `Pivo/TensaoB` | tensão final em cada motor |
+| `Intake/Estado` | Puxando, ComPeca, Soltando ou Parado |
+| `Intake/Corrente`, `Intake/LimiteCorrente`, `Intake/TemPeca` | corrente, limite em uso e se tem peça |
+
+As chaves antigas `Robot/Pivot/EncoderA`, `EncoderB`, `Angle_A`, `Angle_B` e `Output*` **foram
+removidas**. Se algum widget do Elastic usava essas chaves, aponte-o de novo (hoje existem
+`Robot/Pivot/RotacaoAtual` e `Robot/Pivot/InclinacaoAtual`).
+
+**Integral (o "I" do PID):** soma o erro que sobra com o tempo; se a garra fica parada um pouco
+fora do alvo (por exemplo, a peça empurrando), essa soma cresce e empurra até ela voltar. No pivô a
+integral **só age depois que o perfil chega no objetivo**: enquanto a garra se move ela fica zerada,
+para não acumular o atraso do movimento e passar do alvo no fim.
+
+**Ajustar a inclinação (`PivotConstants`):** hoje `KP_INC` 0,3, `KD_INC` 0,003, `KI_INC` 1,0,
+`IZONE_INC_GRAUS` 20° (parada, a integral só soma com erro menor que isso) e integral limitada a ±4 V
+(`INTEGRAL_MAX_INC_VOLTS`). `KS_INC` e `KG_INC`
+começam em **0**. Na rotação, `KP_ROT` = 0,0015 × 12 × 3,61 ≈ 0,065 (o ganho antigo × 3,61, para a
+garra responder como antes com a redução nova) e `KS_ROT` 0,3. Esses ganhos foram refeitos em 11/12
+para a redução nova (com a antiga eram `KD_INC` 0,015, `KI_INC` 2,0 e `KP_ROT` 0,018; com a redução
+nova o `KD_INC` 0,015 faz a garra oscilar). Na sim, KP e KD ±30% continuam passando nos testes. Eles
+vieram de uma simulação **sem atrito** e de uma redução **estimada**, então são **estimativas**: o
+robô real pode se comportar diferente.
+
+1. Teste com a garra segura, mexendo **um ganho por vez** e em passos pequenos.
+2. Veja `Pivo/Inclinacao/Posicao` contra `Perfil` e as tensões (`TensaoPID`, `TensaoIntegral`).
+3. Para vencer o atrito, suba `KS_INC` aos poucos (por exemplo 0,1 V por vez).
+4. Para o peso da garra, suba `KG_INC` aos poucos e confira o sinal antes (veja o comentário no `Pivot_Sub`).
+5. `TensaoIntegral` deve ficar em **0 durante o movimento** e só mudar depois que `Perfil` chega no
+   `Objetivo`. Se, parada, a garra balançar em volta do alvo, reduza `KI_INC`.
+
+**Antes do primeiro teste no robô (pivô e intake):**
+
+- [ ] Medir o curso real da garra **à mão** (robô desabilitado): leve até cada batente, leia
+      `Robot/Pivot/InclinacaoAtual` e `RotacaoAtual` e troque `INC_*` e `ROT_*` em `PivotConstants`
+      (com uns graus de folga antes do batente).
+- [x] Medir a **redução nova** do pivô (17 e 18): inclinação 24,62:1 e rotação 14,37:1 (14/12), em `PivotConstants.REDUCAO_INC/ROT`.
+- [ ] Medir o curso **mínimo e máximo da rotação** e ajustar `ROT_MIN_GRAUS`/`ROT_MAX_GRAUS`.
+- [ ] Garra na **posição 0 ao ligar** o robô (ou zerar com **Pivo/ZerarAqui**, desabilitado).
+- [ ] Reapontar os widgets do Elastic que usavam as chaves antigas (`Robot/Pivot/EncoderA`, `Angle_A`,
+      `Output*`...) para as novas.
+- [ ] Durante o teste, olhar `Pivot/temperaturaC` e `Pivot/correnteAmps` (pivô) e `Intake/Corrente`.
+- [ ] Se a peça for tirada **à mão com o robô desabilitado**, o código ainda acha que tem peça: ao
+      habilitar, o rolo gira devagar (2,4 V, 15 A) para segurá-la. Aperte **Back** (`Absolute0`) logo
+      depois de habilitar (desabilitado o botão não roda). Lembre que o Back também leva elevador,
+      inclinador e garra para a posição padrão.
+
 ## Peça no intake
 
-- Coletando (saída > 0,3) por 0,25 s, a peça "entra": a roda trava, a corrente sobe até 40 A e o
-  `Intake_CMD` termina como no robô (≥ 26 A).
+- Na simulação, coletando (saída > 0,3) por 0,25 s, a peça "entra": a roda trava e a corrente sobe
+  até 40 A. (A simulação não aplica o limite de 15 A do robô.)
+- O robô detecta a peça assim (o mesmo código roda na simulação): ignora os primeiros **0,25 s** do
+  rolo ligado (pico da partida) e, depois, a corrente tem de ficar **≥ 26 A por 0,1 s seguidos**. Aí o
+  `Intake_CMD` termina e o rolo passa a segurar.
 - Soltar (saída negativa) tira a peça.
 - Para pôr ou tirar a peça à mão: mude `Sim/TemPeca` no dashboard (no AdvantageScope ou no Sim GUI → NetworkTables).
 
@@ -114,6 +212,7 @@ Cada número diz de onde veio: CAD, EQUIPE, CÓDIGO ou **ESTIMATIVA**. Meça e c
 | `ELEV_ALTURA_MAX_M` | 0,40 m | curso total do elevador |
 | `INC_OFFSET_HORIZONTAL_GRAUS` | 0° | leia `Robot/Incliner/Angle` com o braço na horizontal |
 | `INC_MIN_GRAUS` / `INC_MAX_GRAUS` | 15° / 90° | ângulos dos batentes do braço |
+| `PIVO_REDUCAO_INC` / `_ROT` (= `PivotConstants.REDUCAO_INC/ROT`) | 24,62 / 14,37 (EQUIPE, 14/12) | encoders 17/18 com a garra movida à mão (ver "Pivô e intake") |
 | `PIVO_INERCIA` | 0,02 kg·m² | CAD da garra (momento de inércia em torno do eixo) |
 | `INTAKE_REDUCAO`, `INTAKE_INERCIA`, `INTAKE_TEMPO_PEGAR_S` | 1, 0,0005, 0,25 s | redução do intake e tempo real para a peça entrar |
 

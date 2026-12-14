@@ -30,7 +30,7 @@ class IntakeSimulationTest {
         motor.set(0.5);
         SimTestUtil.rodar(this::passo, 0.5);
         assertTrue(sim.temPeca());
-        // critério do Intake_CMD: corrente >= 39 A
+        // bem acima do critério de peça do In_Out_Sub (26 A)
         assertTrue(motor.getOutputCurrent() >= 39 && motor.getOutputCurrent() <= 40,
             "corrente " + motor.getOutputCurrent());
     }
@@ -54,7 +54,7 @@ class IntakeSimulationTest {
     @Test
     void segurarComPoucaSaidaNaoSolta() {
         sim.setTemPeca(true);
-        motor.set(0.15);   // Metodoverica
+        motor.set(0.15);   // abaixo da saída de coletar (segurar é 2,4 V = 0,2)
         SimTestUtil.rodar(this::passo, 1.0);
         assertTrue(sim.temPeca());
     }

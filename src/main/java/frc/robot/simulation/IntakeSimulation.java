@@ -12,7 +12,9 @@ import frc.robot.Constants;
 /**
  * Intake simulado com uma peça. Coletando (saída > INTAKE_SAIDA_COLETANDO) por
  * INTAKE_TEMPO_PEGAR_S, a peça entra e trava a roda; parada, a corrente sobe até o limite de
- * 40 A — e o Intake_CMD termina pelo mesmo critério do robô (≥ 39 A). Saída negativa solta a peça.
+ * 40 A — e o In_Out_Sub detecta a peça pelo mesmo critério do robô (≥ 26 A por 0,1 s, depois de
+ * 0,25 s de rolo ligado). Com o rolo em volts, a saída é volts / bateria: 6 V em 12 V = 0,5.
+ * Saída negativa solta a peça.
  */
 public class IntakeSimulation {
     private static final DCMotor NEO = DCMotor.getNEO(1);
@@ -47,7 +49,7 @@ public class IntakeSimulation {
             corrente = roda.getCurrentDrawAmps();
         }
         corrente = Math.min(Math.abs(corrente), Constants.LIMITE_CORRENTE_SPARK);
-        sparkSim.setMotorCurrent(corrente);   // é o que In_Out_Sub lê com getOutputCurrent()
+        sparkSim.setMotorCurrent(corrente);   // é o que IntakeIOSpark lê com getOutputCurrent()
         sparkSim.getRelativeEncoderSim().setPosition(roda.getAngularPositionRotations() * INTAKE_REDUCAO);
         sparkSim.getRelativeEncoderSim().setVelocity(roda.getAngularVelocityRPM() * INTAKE_REDUCAO);
     }

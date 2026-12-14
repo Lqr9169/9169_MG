@@ -106,12 +106,12 @@ class Incliner_SubTest {
 
     @Test
     void semThroughBoreDeitadaOLimiteDaFrenteContinuaValendo() {
-        io.bruto = 79;
+        io.bruto = ANGULO_MAX_GRAUS + 9;   // já além do limite da frente
         sub.periodic(); sub.periodic();
         habilitar(true);
         sub.setObjetivo(ANGULO_MAX_GRAUS);
         io.conectado = false;
-        io.motor = 81;
+        io.motor = ANGULO_MAX_GRAUS + 11;
         for (int i = 0; i < 50; i++) {
             sub.periodic();
             assertTrue(io.volts <= 0, "empurrou além do limite: " + io.volts);

@@ -84,6 +84,10 @@ dependencies {
 test {
     useJUnitPlatform()
     systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
+    // Uma JVM por classe de teste: a simulação da REV guarda cada SparkMax pelo ID de CAN até o
+    // fim da JVM, e só há 62 IDs (SimTestUtil.novoIdCan). Sem isso, a soma das classes estoura.
+    forkEvery = 1
+    maxParallelForks = Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))
 }
 
 // Simulation configuration (e.g. environment variables).

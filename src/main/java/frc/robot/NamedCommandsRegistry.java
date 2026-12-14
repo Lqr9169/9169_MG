@@ -44,7 +44,7 @@ public class NamedCommandsRegistry {
         NamedCommands.registerCommand("pontuaT",
             new sequential_outTake_Auto(
                 PivotSub, Constants.Inc_Default, Constants.Rot0,
-                In_Out_Sub, In_Out_Constants.Speed_OuttakeT,
+                In_Out_Sub, In_Out_Constants.Tensao_OuttakeT,
                 InclinerSub, Constants.Ang_Tower2,
                 ElevatorSub, Constants.Elev_Default
             )
@@ -53,7 +53,7 @@ public class NamedCommandsRegistry {
         NamedCommands.registerCommand("pontuaM",
             new sequential_outTake_Auto(
                 PivotSub, Constants.Inc_Mat2, Constants.Rot180,
-                In_Out_Sub, In_Out_Constants.Speed_Outtake,
+                In_Out_Sub, In_Out_Constants.Tensao_Outtake,
                 InclinerSub, Constants.Ang_Mat2,
                 ElevatorSub, Constants.Elev_Default
             )
@@ -62,10 +62,11 @@ public class NamedCommandsRegistry {
 
     private void Collects_and_Holds() {
 
+        // Até a peça com tempo limite (sem botão no autônomo), depois volta ao transporte.
         NamedCommands.registerCommand("coleta",
-            new sequential_Intake(
+            sequential_Intake.coletaAutonomo(
                 PivotSub, Constants.Inc_Intake, Constants.Rot180,
-                In_Out_Sub, In_Out_Constants.Speed_Intake,
+                In_Out_Sub, In_Out_Constants.Tensao_Intake,
                 InclinerSub, Constants.Ang_Intake,
                 ElevatorSub, Constants.Elev_Default
             )
@@ -74,7 +75,7 @@ public class NamedCommandsRegistry {
         NamedCommands.registerCommand("segura",
             new Intake_CMD(
                 In_Out_Sub, 
-                In_Out_Constants.Speed_Hold
+                In_Out_Constants.Tensao_Hold
             ).withTimeout(0.5)
         );
     }

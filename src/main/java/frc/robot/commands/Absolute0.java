@@ -1,6 +1,7 @@
 package frc.robot.commands;
 
 
+import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
 import edu.wpi.first.wpilibj2.command.SequentialCommandGroup;
 import frc.robot.subsystems.Elevator.Elevator_Sub;
@@ -18,7 +19,8 @@ public class Absolute0 extends SequentialCommandGroup{
             new ParallelCommandGroup(
                 new Elevator_CMD(ElevatorSub, Constants.Elev_Default),
                 new Rotation_CMD(PivotSub, Constants.Rot0),
-                new OutTake_CMD(In_Out_Sub, 0)
+                // Reset: esquece a peça e para o rolo.
+                new InstantCommand(In_Out_Sub::limparPeca, In_Out_Sub)
             ),
             new ParallelCommandGroup(
                 new Angle_CMD(InclinerSub, Constants.Ang_Default),
