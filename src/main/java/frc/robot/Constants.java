@@ -34,21 +34,22 @@ public class Constants {
   // POSITIONS //
 
     // ELEVATOR POSITIONS //
-    // Valores em rotações do motor. Redução trocada de 12:1 para 9:1:
-    // novo = antigo × 9/12 (× 0,75). Valores antigos (12:1) comentados ao lado.
+    // Altura do carro em CENTÍMETROS desde 14/12: 0 = embaixo, positivo = sobe.
+    // Curso máximo ≈ 27,9 cm (ElevatorConstants.CURSO_MAX_CM). 1 rotação do motor = 1,27 cm
+    // (ElevatorConstants.CM_POR_ROTACAO). Ao lado, o valor antigo em rotações do motor (9:1).
 
       // DEFAULT //
-        public static final double Elev_Default = -1;    // 12:1 -> -1
+        public static final double Elev_Default = 1.3;      // era -1 rot
 
       // TOWER //
-        public static final double Elev_Tower1 = 0;         // 12:1 -> 0
-        public static final double Elev_Tower2 = -8.625;    // 12:1 -> -11.5
-        public static final double Elev_Tower3 = -8.625;    // 12:1 -> -11.5
+        public static final double Elev_Tower1 = 0;         // era 0 rot
+        public static final double Elev_Tower2 = 11.0;      // era -8.625 rot
+        public static final double Elev_Tower3 = 11.0;      // era -8.625 rot
 
       // MATRIZ //
-        public static final double Elev_Mat1 = 0;           // 12:1 -> 0
-        public static final double Elev_Mat2 = 0;           // 12:1 -> 0
-        public static final double Elev_Mat3 = -20.025;     // 12:1 -> -26.7
+        public static final double Elev_Mat1 = 0;           // era 0 rot
+        public static final double Elev_Mat2 = 0;           // era 0 rot
+        public static final double Elev_Mat3 = 27.3;        // era -21.5 rot (EQUIPE 14/12)
 
     // MANIPULATOR TILT POSITIONS //
     // Graus REAIS da garra (0 = vertical), desde 14/12. Os valores antigos estavam em "graus" de
@@ -69,7 +70,7 @@ public class Constants {
       // MATRIZ //
         public static final double Inc_Mat1 = -19.8;   // antes -35.343 (graus do código antigo)
         public static final double Inc_Mat2 = -4.7;   // antes -8.427 (graus do código antigo)
-        public static final double Inc_Mat3 = -6.7;   // antes -12 (graus do código antigo)
+        public static final double Inc_Mat3 = 11;   // EQUIPE 14/12, com a garra girada 180° (era -6.7; -12 no código antigo)
 
     // MANIPIULATOR ROTATOR POSITIONS //
 
@@ -90,7 +91,7 @@ public class Constants {
       // MATRIZ //
         public static final double Ang_Mat1 = 67;
         public static final double Ang_Mat2 = 38.7;
-        public static final double Ang_Mat3 = 23;
+        public static final double Ang_Mat3 = 20;   // EQUIPE 14/12: era 23
         public static final double Ang_Intake = 80;   // EQUIPE 14/12: 12° do encoder (~14° da torre) abaixo da horizontal (68); antes 70
         
   // BUTTONS //

@@ -25,7 +25,9 @@ public class PivotConstants {
     // Os dois motores têm a mesma redução: a "rotação junto" dos dois lados da inclinação deu
     // quase igual (+0,59 e +0,55), o que é um giro da garra e não diferença entre as caixas.
     public static final double REDUCAO_INC = 6.155 / 0.25;   // ≈ 24,62
-    public static final double REDUCAO_ROT = 7.185 / 0.5;    // ≈ 14,37
+    // Corrigida em 14/12 no robô: com 14,37 o POV direito (180° no código) girava a garra só ~175°
+    // de verdade (o encoder chegava em 180,1). × 180/175 para os 180° do código serem 180° reais.
+    public static final double REDUCAO_ROT = 7.185 / 0.5 * 180.0 / 175.0;   // ≈ 14,78
 
     // --- Limites dos eixos (graus reais da garra) ---
     // Inclinação: setpoints de Constants (−23,5 a +8,4) com 10° de folga. Curso físico medido:
@@ -62,7 +64,11 @@ public class PivotConstants {
     // passam nos três testes. KD 0,015 (o antigo) oscila; KI ≥ 4 oscila com carga.
     // ESTIMATIVA (sim): V por grau de erro. Não baixar muito: com a carga de 3,25 V o erro só
     // de P (3,25 V / KP) tem de ficar dentro da IZONE, senão a integral nunca entra.
-    public static final double KP_INC = 0.3;
+    // EQUIPE (robô, 14/12): era 0,3. No log 15-53-58, depois de um tranco da torre, a garra
+    // entrou numa oscilação que CRESCIA (±15°, ~5 Hz, 30 A nos picos) com o objetivo parado em 0.
+    // A sim não tem folga nem atraso de CAN, que o robô tem; com menos ganho a malha fica mais
+    // longe dessa oscilação. Se a garra ficar mole demais, subir aos poucos (0,05 por vez).
+    public static final double KP_INC = 0.2;
     // ESTIMATIVA (sim): V por grau/s de erro. Amortece. Era 0,015 com a redução antiga.
     public static final double KD_INC = 0.003;
     // ESTIMATIVA (sim): V por grau·s de erro acumulado. Tira o erro que sobra com carga
@@ -72,7 +78,7 @@ public class PivotConstants {
     // for menor que isto (com erro maior, ela é zerada). Durante o movimento ela fica sempre
     // zerada (ver Pivot_Sub.periodic). Larga de propósito: uma peça mais pesada empurra a
     // garra para longe e, com zona estreita, zeraria a integral bem quando ela é necessária.
-    public static final double IZONE_INC_GRAUS = 20;
+    public static final double IZONE_INC_GRAUS = 25;   // era 20; com KP 0,2 a carga de 3,25 V deixa ~16° só com P
     // ESTIMATIVA (sim): limite da parte integral, em volts (±). Cobre a carga de 3,25 V do teste
     // com folga, sem deixar a integral sozinha empurrar a garra com força.
     public static final double INTEGRAL_MAX_INC_VOLTS = 4;
@@ -106,8 +112,10 @@ public class PivotConstants {
     // ~4% e ~7% dela (bem abaixo dos 70%), então sobra tensão para o kV e para o PID.
     public static final double VEL_MAX_INC = 90;     // ESTIMATIVA
     public static final double ACEL_MAX_INC = 180;   // ESTIMATIVA
-    public static final double VEL_MAX_ROT = 180;    // ESTIMATIVA
-    public static final double ACEL_MAX_ROT = 360;   // ESTIMATIVA
+    // EQUIPE 14/12: com 180 °/s e 360 °/s² o giro de 180° levava ~1,5 s (lento, segundo a equipe),
+    // usando só ~1 V. Com 540 e 1440 leva ~0,7 s e pede ~3 V (a velocidade livre é ~2300 °/s).
+    public static final double VEL_MAX_ROT = 540;
+    public static final double ACEL_MAX_ROT = 1440;
 
     // --- Tolerâncias ---
     public static final double TOLERANCIA_INC_GRAUS = 3;   // EQUIPE

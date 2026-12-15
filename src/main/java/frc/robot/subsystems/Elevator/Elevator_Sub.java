@@ -77,6 +77,14 @@ public class Elevator_Sub extends SubsystemBase {
 
     public double getObjetivo() { return objetivo; }
 
+    /** Pede uma altura em cm (0 = embaixo, positivo = sobe). Fora do curso, fica no limite. */
+    public void setAlturaCm(double cm) {
+        setObjetivo(rotacoesDeCm(cm));
+    }
+
+    /** Altura do carro em cm (0 = embaixo, positivo = subiu). */
+    public double getAlturaCm() { return cmDeRotacoes(posicao); }
+
     /**
      * Para onde estiver, no controle normal: objetivo = posição atual, sem tensão manual, e o
      * perfil recomeça daqui parado (sem isto, um perfil que ainda estava andando daria um empurrão).
@@ -189,6 +197,9 @@ public class Elevator_Sub extends SubsystemBase {
         Logger.recordOutput("Robot/Elevator/LimitSwitch", !apertado);
         SmartDashboard.putNumber("Robot/Elevator/Position", posicao);
         Logger.recordOutput("Robot/Elevator/Position", posicao);
+        SmartDashboard.putNumber("Robot/Elevator/AlturaCm", getAlturaCm());
+        Logger.recordOutput("Robot/Elevator/AlturaCm", getAlturaCm());
+        Logger.recordOutput("Elevator/ObjetivoCm", cmDeRotacoes(objetivo));
         Logger.recordOutput("Elevator/Objetivo", objetivo);
         Logger.recordOutput("Elevator/Perfil", pid.getSetpoint().position);
         Logger.recordOutput("Elevator/Posicao", posicao);

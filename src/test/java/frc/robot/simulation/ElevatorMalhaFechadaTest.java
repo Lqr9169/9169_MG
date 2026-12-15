@@ -81,7 +81,7 @@ class ElevatorMalhaFechadaTest {
     void elevatorCmdTermina() {
         SimTestUtil.rodar(this::passo, 0.2);
         SimTestUtil.habilitar(true);
-        Elevator_CMD cmd = new Elevator_CMD(sub, -20.025);
+        Elevator_CMD cmd = new Elevator_CMD(sub, 25.4);   // cm (≈ −20 rot)
         CommandScheduler.getInstance().schedule(cmd);
         SimTestUtil.rodar(() -> { CommandScheduler.getInstance().run(); fisica.update(SimConstants.DT, 12.0, inclinacao); }, 3.0);
         assertFalse(CommandScheduler.getInstance().isScheduled(cmd), "comando ainda rodando, posição " + sub.getPosicao());
