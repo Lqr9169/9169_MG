@@ -25,7 +25,7 @@ class RobotSimTest {
         SimTestUtil.iniciarHal();
         elev = novo(); inc = novo(); pivoA = novo(); pivoB = novo(); intake = novo();
         fimDeCurso = new DigitalInput(7);
-        encoder = new DutyCycleEncoder(6, 1.0, 0.729);
+        encoder = new DutyCycleEncoder(6, 1.0, frc.robot.subsystems.Incliner.InclinerConstants.ENCODER_OFFSET);
         sim = new RobotSim(elev, new DIOSim(fimDeCurso), inc, new DutyCycleEncoderSim(encoder), pivoA, pivoB, intake);
     }
 
