@@ -17,8 +17,15 @@ public final class InclinerConstants {
     public static final int Ang_ME = 15;   // líder
     public static final int Ang_MD = 16;   // seguidor, invertido
     public static final int ENCODER_DIO = 0;
-    /** Deslocamento de zero do Through Bore (CÓDIGO, já estava no robô). */
-    public static final double ENCODER_OFFSET = 0.729;
+    /**
+     * Deslocamento de zero do Through Bore, em voltas (0..1). EQUIPE 15/12: depois de desmontar o
+     * inclinador, com a torre em pé o encoder lia 229,4 (−130,6) em vez de 352 (−8); o offset foi
+     * recalculado para a torre em pé voltar a ler −8 (log akit_26-12-15_21-25-52). Era 0.729.
+     * Assim os setpoints (Ang_*) e a calibração abaixo continuam valendo sem mudar.
+     * Se desmontar de novo: com a torre em pé, novo = (offset + (1 − bruto/360) − 8/360) mod 1,
+     * onde bruto = Incliner/AnguloBrutoGraus (0..360).
+     */
+    public static final double ENCODER_OFFSET = 0.0695;
 
     // ---- mecânica ----
     /** 3 × MAXPlanetary 5:1 + MAX 90° (1:1) + corrente 18t → 60t ≈ 416,67:1 (CAD + EQUIPE). */
@@ -30,7 +37,7 @@ public final class InclinerConstants {
      */
     public static final double GRAUS_POR_ROTACAO_MOTOR = 360.0 / REDUCAO;
 
-    // ---- calibração (EQUIPE, medida com inclinômetro de celular em 11/12/2026, offset 0.729) ----
+    // ---- calibração (EQUIPE, medida com inclinômetro de celular em 11/12/2026; offset ajustado em 15/12 para manter a mesma escala) ----
     // Medidas (sensor → torre a partir da vertical): −8 → 0°, 38 → 60°, 67 → 89°.
     // Entre 38 e 67 a relação é 1:1 (real = sensor + 22); a vertical destoa 14°, provável folga
     // entre o eixo do sensor e a torre perto da vertical, onde a gravidade troca de lado.

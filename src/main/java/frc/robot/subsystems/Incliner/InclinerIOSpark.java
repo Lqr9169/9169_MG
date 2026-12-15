@@ -42,7 +42,7 @@ public class InclinerIOSpark implements InclinerIO {
         encoderMotorSim = RobotBase.isSimulation() ? new SparkRelativeEncoderSim(lider) : null;
         // 1.0 = uma volta inteira vale 1; o offset põe o zero perto da torre em pé.
         // Atenção: o código do Rubem usa outro offset (0.7654), que soma +13° em todas as leituras.
-        // Aqui continua 0.729, que é a escala em que a calibração e os setpoints foram medidos.
+        // Aqui o ENCODER_OFFSET põe a torre em pé em −8, a escala em que a calibração e os setpoints foram medidos.
         encoder = new DutyCycleEncoder(dioEncoder, 1.0, ENCODER_OFFSET);
         encoder.setInverted(true);   // sem isto o ângulo diminuiria ao deitar a torre
 

@@ -22,7 +22,7 @@ class InclinerSimulationTest {
     void setUp() {
         SimTestUtil.iniciarHal();
         spark = new SparkMax(SimTestUtil.novoIdCan(), MotorType.kBrushless);
-        encoder = new DutyCycleEncoder(8, 1.0, 0.729);   // igual ao Incliner_Sub
+        encoder = new DutyCycleEncoder(8, 1.0, frc.robot.subsystems.Incliner.InclinerConstants.ENCODER_OFFSET);   // igual ao Incliner_Sub
         encoder.setInverted(true);
         sim = new InclinerSimulation(spark, new DutyCycleEncoderSim(encoder));
     }
