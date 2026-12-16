@@ -30,12 +30,12 @@ public class DriveToCube extends Command {
   // ---------------- Constantes: ajustar no robô ----------------
   private static final double KP_ROTATION = 4.0; // rad/s por rad de erro de tx
   private static final double MAX_ROTATION = 2.0; // rad/s
-  private static final double APPROACH_SPEED = 0.8; // m/s para frente (comece baixo)
+  private static final double APPROACH_SPEED = 1.2; // m/s para frente (comece baixo)
   private static final double ALIGN_LIMIT_DEG = 20.0; // acima disso, só gira, não avança
   private static final double TX_OFFSET_DEG = 0.0; // correção se a câmera estiver torta
 
   // Busca: velocidade do giro. Se a câmera perder cubos que passam, diminua este valor.
-  private static final double SEARCH_SPEED_RAD_S = 1.2; // ~69 graus/s: uma volta em ~5,2 s
+  private static final double SEARCH_SPEED_RAD_S = 7; // ~69 graus/s: uma volta em ~5,2 s
   private static final double SEARCH_DIRECTION = 1.0; // +1 = anti-horário (esquerda), -1 = horário
   // Segurança: se o heading não acumular (odometria parada), encerra a busca por tempo.
   private static final double SEARCH_TIMEOUT_S = 2.0 * (2.0 * Math.PI / SEARCH_SPEED_RAD_S);
