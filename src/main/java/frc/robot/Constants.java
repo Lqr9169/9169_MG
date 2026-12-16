@@ -92,7 +92,7 @@ public class Constants {
         public static final double Ang_Mat1 = 67;
         public static final double Ang_Mat2 = 38.7;
         public static final double Ang_Mat3 = 20;   // EQUIPE 14/12: era 23
-        public static final double Ang_Intake = 90;   // EQUIPE 14/12: 12° do encoder (~14° da torre) abaixo da horizontal (68); antes 70
+        public static final double Ang_Intake = 85;   // EQUIPE 16/12: no limite máximo (InclinerConstants.ANGULO_MAX_GRAUS = 85), 17° do encoder abaixo da horizontal (68); antes 90 (cortado para 85), 80 e 70
         
   // BUTTONS //
 
