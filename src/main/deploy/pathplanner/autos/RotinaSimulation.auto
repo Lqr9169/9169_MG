@@ -1,0 +1,62 @@
+{
+  "version": "2025.0",
+  "command": {
+    "type": "sequential",
+    "data": {
+      "commands": [
+        {
+          "type": "named",
+          "data": {
+            "name": "pontuaT"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Pontua Torre"
+          }
+        },
+        {
+          "type": "named",
+          "data": {
+            "name": "coleta"
+          }
+        },
+        {
+          "type": "path",
+          "data": {
+            "pathName": "Coleta"
+          }
+        },
+        {
+          "type": "parallel",
+          "data": {
+            "commands": [
+              {
+                "type": "named",
+                "data": {
+                  "name": "segura"
+                }
+              },
+              {
+                "type": "path",
+                "data": {
+                  "pathName": "Pontua Matriz"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "named",
+          "data": {
+            "name": "pontuaM"
+          }
+        }
+      ]
+    }
+  },
+  "resetOdom": true,
+  "folder": "Simulation_Autos",
+  "choreoAuto": false
+}

@@ -5,9 +5,12 @@
   "pathFolders": [
     "Matriz",
     "Reto",
+    "Simulation_Paths",
     "Tower"
   ],
-  "autoFolders": [],
+  "autoFolders": [
+    "Simulation_Autos"
+  ],
   "defaultMaxVel": 3.0,
   "defaultMaxAccel": 3.0,
   "defaultMaxAngVel": 540.0,

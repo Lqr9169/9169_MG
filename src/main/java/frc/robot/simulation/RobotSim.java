@@ -67,9 +67,6 @@ public class RobotSim {
     }
 
     public void update(double dtSegundos) {
-        // peça colocada/tirada à mão no dashboard
-        boolean pedido = SmartDashboard.getBoolean("Sim/TemPeca", temPecaPublicado);
-        if (pedido != temPecaPublicado) intake.setTemPeca(pedido);
 
         elevador.update(dtSegundos, tensaoBateria, InclinerConstants.anguloFisico(inclinador.getAnguloGraus()));
         inclinador.update(dtSegundos, tensaoBateria, elevador.getAlturaMetros());
