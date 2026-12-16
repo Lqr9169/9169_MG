@@ -22,6 +22,8 @@ public class IntakeSimulation {
     private final DCMotorSim roda = new DCMotorSim(
         LinearSystemId.createDCMotorSystem(NEO, INTAKE_INERCIA, INTAKE_REDUCAO), NEO);
     private boolean temPeca = false;
+    /** false = a peça só entra quando o cubo do campo é coletado (setTemPeca). */
+    private boolean coletaPorTempo = true;
     private double tempoColetando = 0;
     private double corrente = 0;
 
@@ -38,7 +40,7 @@ public class IntakeSimulation {
 
         if (saida < 0) temPeca = false;
         tempoColetando = saida > INTAKE_SAIDA_COLETANDO ? tempoColetando + dtSegundos : 0;
-        if (tempoColetando >= INTAKE_TEMPO_PEGAR_S) temPeca = true;
+        if (coletaPorTempo && tempoColetando >= INTAKE_TEMPO_PEGAR_S) temPeca = true;
 
         if (temPeca) {
             roda.setState(roda.getAngularPositionRad(), 0);   // peça travando a roda
@@ -60,6 +62,8 @@ public class IntakeSimulation {
         temPeca = tem;
         tempoColetando = 0;
     }
+
+    public void setColetaPorTempo(boolean porTempo) { coletaPorTempo = porTempo; }
 
     public double getCorrenteAmps() { return corrente; }
 }
