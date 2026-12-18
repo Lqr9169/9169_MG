@@ -48,9 +48,9 @@ public class RobotContainer {
 
     private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top
                                                                                         // speed
-    private double MediumSpeed = 1.0 * MetersPerSecond.of(3.0).in(MetersPerSecond); // EQUIPE 18/12: era 2.5
+    private double MediumSpeed = 1.0 * MetersPerSecond.of(3.45).in(MetersPerSecond); // EQUIPE 18/12: +15% (era 3.0, antes 2.5)
     private double LowSpeed = 1.0 * MetersPerSecond.of(1.5).in(MetersPerSecond);
-    private double MaxAngularRate = RotationsPerSecond.of(1.0).in(RadiansPerSecond); // EQUIPE 18/12: 1 volta/s (era 0.75)
+    private double MaxAngularRate = RotationsPerSecond.of(1.15).in(RadiansPerSecond); // EQUIPE 18/12: +15% (era 1.0, antes 0.75)
                                                                                       // max angular velocity
 
     /* Setting up bindings for necessary control of the swerve drive platform */

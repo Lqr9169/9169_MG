@@ -23,12 +23,12 @@ import edu.wpi.first.math.geometry.Rotation2d;
 public class PilotagemSwerve {
     /** Stick abaixo disso conta como zero (drift dos controles). */
     public static final double ZONA_MORTA = 0.08;
-    /** m/s² ao ganhar velocidade. 5 m/s² = 0 a 3 m/s em ~0,6 s (EQUIPE 18/12: era 4). */
-    public static final double ACELERACAO = 5.0;
-    /** m/s² ao perder velocidade ou mudar de direção (EQUIPE 18/12: era 7). */
-    public static final double DESACELERACAO = 8.5;
-    /** rad/s² no giro. 18 rad/s² = parado até o giro máximo (1 volta/s) em ~0,35 s (EQUIPE 18/12: era 12). */
-    public static final double ACELERACAO_GIRO = 18.0;
+    /** m/s² ao ganhar velocidade. 5,75 m/s² = 0 a 3,45 m/s em ~0,6 s (EQUIPE 18/12: +15%; era 5, antes 4). */
+    public static final double ACELERACAO = 5.75;
+    /** m/s² ao perder velocidade ou mudar de direção (EQUIPE 18/12: +15%; era 8.5, antes 7). */
+    public static final double DESACELERACAO = 9.8;
+    /** rad/s² no giro. 20.7 rad/s² = parado até o giro máximo (1,15 volta/s) em ~0,35 s (EQUIPE 18/12: +15%; era 18, antes 12). */
+    public static final double ACELERACAO_GIRO = 20.7;
     /** Abaixo disso (rad/s) o robô é considerado parado de girar e a direção é travada. */
     public static final double GIRO_PARADO_RAD_S = 0.15;
 
