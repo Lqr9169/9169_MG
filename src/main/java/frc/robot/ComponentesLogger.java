@@ -153,8 +153,10 @@ public class ComponentesLogger {
         }
 
         // Disparar: RB (botão 6) ou Start (botão 8), só no instante em que é apertado.
-        boolean botaoDisparo = RobotContainer.joystick.getHID().getRightBumperButton()
-            || RobotContainer.joystick.getHID().getStartButton();
+        //boolean botaoDisparo = RobotContainer.joystick.getHID().getRightBumperButton()
+        //    || RobotContainer.joystick.getHID().getStartButton();
+        boolean botaoDisparo = RobotContainer.joystick.rightBumper().getAsBoolean()
+        || RobotContainer.joystick.start().getAsBoolean();
         boolean apertouAgora = botaoDisparo && !botaoDisparoAntes;
         botaoDisparoAntes = botaoDisparo;
 

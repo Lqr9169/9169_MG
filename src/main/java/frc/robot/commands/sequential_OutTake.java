@@ -20,7 +20,7 @@ public class sequential_OutTake extends SequentialCommandGroup{
     public static final double TEMPO_MIN_SOLTAR_S = 0.2;
     
     public sequential_OutTake(Pivot_Sub PivotSub, double setpointMA, double setpointMR, In_Out_Sub In_Out_Sub, double velo, Incliner_Sub InclinerSub, double InclinerSet, Elevator_Sub ElevatorSub, double ElevatorSet){
-        Trigger rb = RobotContainer.joystick.button(Constants.Right_Bumper);
+        Trigger rb = RobotContainer.joystick.rightBumper();
         addCommands(
             new ParallelCommandGroup(
                 new Angle_CMD(InclinerSub, InclinerSet),
