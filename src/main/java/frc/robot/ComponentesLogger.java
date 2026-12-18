@@ -19,8 +19,8 @@ import org.littletonrobotics.junction.Logger;
  * - no log do AdvantageKit (RealOutputs/Robot/Componentes), para ver depois da partida.
  *
  * Também publica os cubos (Robot/Cubos) para a game piece do campo. Quando a garra (pivô)
- * passa perto de um cubo com o rolo puxando, ele é coletado e fica preso na garra, acompanhando o robô, a torre,
- * o carro e o pivô. Quando o rolo solta, o cubo é disparado (ele voa em arco e cai no chão) e o botão
+ * passa perto de um cubo, ele é coletado e fica preso na garra, acompanhando o robô, a torre,
+ * o carro e o pivô. O RB ou o Start disparam o cubo (ele voa em arco e cai no chão) e o botão
  * Cubo/Soltar do dashboard solta o cubo reto no chão.
  *
  * Na simulação, coletar o cubo liga o Sim/TemPeca (e disparar ou soltar desliga), para o intake
@@ -60,10 +60,10 @@ public class ComponentesLogger {
     private static final double ESPERA_DEPOIS_DE_SOLTAR_S = 1.0;
 
     /**
-     * Para que lado o cubo sai, no referencial do ROBÔ (X = frente). Não depende da garra:
-     * com ela girada 180° o cubo continua saindo para a frente.
+     * Para que lado o cubo sai, no referencial da garra (o mesmo do CUBO_NA_GARRA). Se ele sair
+     * para o lado errado, troque: (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1) ou (0, 0, -1).
      */
-    private static final Translation3d DIRECAO_DISPARO_NO_ROBO = new Translation3d(1.0, 0.0, 0.0);
+    private static final Translation3d DIRECAO_DISPARO_NA_GARRA = new Translation3d(1.0, 0.0, 0.0);
 
     /** Velocidade de saída do cubo (m/s). Maior = voa mais longe. */
     private static final double VELOCIDADE_DISPARO_M_S = 3.0;
@@ -79,8 +79,8 @@ public class ComponentesLogger {
 
     /** Posição de cada cubo no campo. Guardada entre os ciclos, para os cubos soltos ficarem onde caíram. */
     private final Pose3d[] cubos = posicoesIniciais();
-    /** Índice do cubo preso na garra, ou -1 se a garra está vazia. Na simulação começa com o último. */
-    private int cuboSegurado = RobotBase.isSimulation() ? cubos.length - 1 : -1;
+    /** Índice do cubo preso na garra, ou -1 se a garra está vazia. */
+    private int cuboSegurado = -1;
     /** Índice do cubo voando depois de um disparo, ou -1 se nenhum está voando. */
     private int cuboVoando = -1;
     private Translation3d posicaoVoo = new Translation3d();
@@ -88,7 +88,7 @@ public class ComponentesLogger {
     private Rotation3d rotacaoVoo = new Rotation3d();
 
     private double instanteDoUltimoSolto = -100.0;
-    private boolean soltandoAntes = false;
+    private boolean botaoDisparoAntes = false;
     private double ultimoCiclo = Timer.getFPGATimestamp();
 
     public ComponentesLogger(RobotContainer container) {
@@ -98,7 +98,7 @@ public class ComponentesLogger {
     }
 
     private static Pose3d[] posicoesIniciais() {
-        Pose3d[] campo = new Pose3d[] {
+        return new Pose3d[] {
             new Pose3d(2.0, 1.95, Z, new Rotation3d()),
             new Pose3d(2.0, 3.9, Z, new Rotation3d()),
             new Pose3d(1.0, 2.9, Z, new Rotation3d()),
@@ -112,11 +112,6 @@ public class ComponentesLogger {
             new Pose3d(10.25, 0.9, Z, new Rotation3d()),
             new Pose3d(10.25, 4.9, Z, new Rotation3d()),
         };
-        if (!RobotBase.isSimulation()) return campo;
-        // um cubo a mais: o que já começa dentro do robô
-        Pose3d[] comPreCarga = java.util.Arrays.copyOf(campo, campo.length + 1);
-        comPreCarga[campo.length] = new Pose3d();
-        return comPreCarga;
     }
 
     /** Na simulação, avisa o intake simulado se tem peça (o RobotSim lê essa chave). */
@@ -157,19 +152,22 @@ public class ComponentesLogger {
             }
         }
 
-        // Disparar: no instante em que o rolo começa a soltar (RB na sequência, Start ou autônomo).
-        boolean soltando = container.In_Out_Sub.getEstado().equals("Soltando");
-        boolean apertouAgora = soltando && !soltandoAntes;
-        soltandoAntes = soltando;
+        // Disparar: RB (botão 6) ou Start (botão 8), só no instante em que é apertado.
+        //boolean botaoDisparo = RobotContainer.joystick.getHID().getRightBumperButton()
+        //    || RobotContainer.joystick.getHID().getStartButton();
+        boolean botaoDisparo = RobotContainer.joystick.rightBumper().getAsBoolean()
+        || RobotContainer.joystick.start().getAsBoolean();
+        boolean apertouAgora = botaoDisparo && !botaoDisparoAntes;
+        botaoDisparoAntes = botaoDisparo;
 
         if (apertouAgora && cuboSegurado >= 0 && cuboVoando < 0) {
             cuboVoando = cuboSegurado;
             cuboSegurado = -1;
             posicaoVoo = pontoDoCubo.getTranslation();
             rotacaoVoo = pontoDoCubo.getRotation();
-            velocidadeVoo = DIRECAO_DISPARO_NO_ROBO
+            velocidadeVoo = DIRECAO_DISPARO_NA_GARRA
                 .times(VELOCIDADE_DISPARO_M_S)
-                .rotateBy(robo.getRotation());
+                .rotateBy(garraNoCampo.getRotation());
             instanteDoUltimoSolto = agora;
             avisarPecaNaSimulacao(false);
         }
@@ -207,8 +205,7 @@ public class ComponentesLogger {
         }
 
         // Coletar: se a garra está vazia e o cubo mais próximo está dentro do raio, pega.
-        boolean puxando = container.In_Out_Sub.getEstado().equals("Puxando");
-        if (puxando && cuboSegurado < 0 && maisProximo >= 0 && menorDistancia < RAIO_COLETA_M
+        if (cuboSegurado < 0 && maisProximo >= 0 && menorDistancia < RAIO_COLETA_M
                 && agora - instanteDoUltimoSolto > ESPERA_DEPOIS_DE_SOLTAR_S) {
             cuboSegurado = maisProximo;
             // Coletou: o intake simulado passa a ter peça (a sequência do botão B termina e volta).

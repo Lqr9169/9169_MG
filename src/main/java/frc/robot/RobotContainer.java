@@ -75,7 +75,8 @@ public class RobotContainer {
 
     private final Telemetry logger = new Telemetry(MaxSpeed);
 
-    public static final CommandXboxController joystick = new CommandXboxController(0);
+    //public static final CommandXboxController joystick = new CommandXboxController(0);
+    public static final ControlePiloto joystick = new ControlePiloto(0);
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
 
@@ -255,7 +256,7 @@ public class RobotContainer {
             );
 
 
-            joystick.leftBumper().whileTrue(new DriveToCube(drivetrain, cubeVisionSub));
+            //joystick.leftBumper().whileTrue(new DriveToCube(drivetrain, cubeVisionSub));
 
 
         // GIRAR A GARRA 180° (POV para a direita) //

@@ -11,6 +11,8 @@ import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
+import edu.wpi.first.net.WebServer;
+import edu.wpi.first.wpilibj.Filesystem;
 
 
 // LoggedRobot (AdvantageKit) no lugar de TimedRobot: mesmo loop de 20 ms, mas grava
@@ -33,6 +35,8 @@ public class Robot extends LoggedRobot {
         iniciarLogger();
 
         container = new RobotContainer();
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
     }
 
     /**
@@ -93,6 +97,8 @@ public class Robot extends LoggedRobot {
             monitorBateria = new MonitorBateria();   // no replay a tensão já está no log original
         }
         componentesLogger = new ComponentesLogger(container);   // modelo 3D no AdvantageScope
+
+        WebServer.start(5800, Filesystem.getDeployDirectory().getPath()); 
     }
 
     @Override
