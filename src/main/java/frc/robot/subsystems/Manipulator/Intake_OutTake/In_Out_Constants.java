@@ -11,8 +11,10 @@ public class In_Out_Constants {
 
     // Tensões do rolo, em volts. CÓDIGO: as frações de antes (Speed_*) × 12 V.
     public static final double Tensao_Intake = 6.0;     // CÓDIGO: 0,5 × 12 (puxar a peça)
-    public static final double Tensao_Outtake = -7.2;   // CÓDIGO: −0,6 × 12 (soltar na matriz)
-    public static final double Tensao_OuttakeT = -2.4;  // CÓDIGO: −0,2 × 12 (soltar na torre)
+    public static final double Tensao_Outtake = -3.6;   // EQUIPE 18/12: 30% (−0,3 × 12) na matriz; era −7,2 (60%)
+    public static final double Tensao_OuttakeT = -3.6;  // EQUIPE 18/12: 30% (−0,3 × 12) na torre e no Start; era −2,4 (20%)
+    /** EQUIPE 18/12: RB fora da sequência de pontuação (depois do B voltar com o cubo): 30% (0,3 × 12). */
+    public static final double Tensao_Disparo_RB = -3.6;
     public static final double Tensao_Hold = 2.4;       // CÓDIGO: 0,2 × 12 (segurar a peça)
 
     // Detecção da peça: a peça trava o rolo e a corrente sobe.

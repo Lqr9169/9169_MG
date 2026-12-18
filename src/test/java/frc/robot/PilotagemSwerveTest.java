@@ -193,4 +193,47 @@ class PilotagemSwerveTest {
         p.setAlturaElevador(PilotagemSwerve.ALTURA_CHEIA_M);
         assertEquals(PilotagemSwerve.ACELERACAO_GIRO * DT, p.giro(4.0, DT), 1e-9);
     }
+
+    // ---------- proteção da bateria (brownout) ----------
+    @Test
+    void bateriaBoaNaoLimitaEFracaUsaOMinimo() {
+        assertEquals(1.0, PilotagemSwerve.fatorTensao(12.5), 1e-12);
+        assertEquals(1.0, PilotagemSwerve.fatorTensao(PilotagemSwerve.TENSAO_LIVRE_V), 1e-12);
+        assertEquals(PilotagemSwerve.FATOR_BATERIA_MINIMO, PilotagemSwerve.fatorTensao(PilotagemSwerve.TENSAO_CRITICA_V), 1e-12);
+        assertEquals(PilotagemSwerve.FATOR_BATERIA_MINIMO, PilotagemSwerve.fatorTensao(5.0), 1e-12);
+        double meio = (PilotagemSwerve.TENSAO_LIVRE_V + PilotagemSwerve.TENSAO_CRITICA_V) / 2;
+        assertEquals((1.0 + PilotagemSwerve.FATOR_BATERIA_MINIMO) / 2, PilotagemSwerve.fatorTensao(meio), 1e-9);
+        // a faixa precisa ficar acima do brownout do roboRIO (6,75 V)
+        assertTrue(PilotagemSwerve.TENSAO_CRITICA_V > 6.75);
+        assertTrue(PilotagemSwerve.TENSAO_LIVRE_V > PilotagemSwerve.TENSAO_CRITICA_V);
+    }
+
+    @Test
+    void quedaDeTensaoCortaAAceleracaoNaHora() {
+        PilotagemSwerve p = new PilotagemSwerve();
+        p.setTensaoBateria(PilotagemSwerve.TENSAO_CRITICA_V, DT);
+        assertEquals(PilotagemSwerve.FATOR_BATERIA_MINIMO, p.getFatorBateria(), 1e-12);
+        double[] a = p.translacao(3.0, 0, DT);
+        assertEquals(PilotagemSwerve.ACELERACAO * PilotagemSwerve.FATOR_BATERIA_MINIMO * DT, a[0], 1e-9);
+        assertEquals(PilotagemSwerve.ACELERACAO_GIRO * PilotagemSwerve.FATOR_BATERIA_MINIMO * DT, p.giro(6.0, DT), 1e-9);
+    }
+
+    @Test
+    void depoisDaQuedaVoltaAosPoucos() {
+        PilotagemSwerve p = new PilotagemSwerve();
+        p.setTensaoBateria(PilotagemSwerve.TENSAO_CRITICA_V, DT);
+        p.setTensaoBateria(12.5, DT);   // a tensão volta logo, mas o fator sobe devagar
+        assertEquals(PilotagemSwerve.FATOR_BATERIA_MINIMO + PilotagemSwerve.RECUPERACAO_POR_S * DT, p.getFatorBateria(), 1e-9);
+        for (int i = 0; i < 100; i++) p.setTensaoBateria(12.5, DT);   // 2 s depois
+        assertEquals(1.0, p.getFatorBateria(), 1e-12);
+    }
+
+    @Test
+    void bateriaEElevadorSeMultiplicamNaTranslacao() {
+        PilotagemSwerve p = new PilotagemSwerve();
+        p.setAlturaElevador(PilotagemSwerve.ALTURA_CHEIA_M);
+        p.setTensaoBateria(PilotagemSwerve.TENSAO_CRITICA_V, DT);
+        double[] a = p.translacao(3.0, 0, DT);
+        assertEquals(PilotagemSwerve.ACELERACAO * PilotagemSwerve.FATOR_MINIMO * PilotagemSwerve.FATOR_BATERIA_MINIMO * DT, a[0], 1e-9);
+    }
 }

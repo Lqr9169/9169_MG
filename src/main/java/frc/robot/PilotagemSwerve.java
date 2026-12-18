@@ -23,12 +23,12 @@ import edu.wpi.first.math.geometry.Rotation2d;
 public class PilotagemSwerve {
     /** Stick abaixo disso conta como zero (drift dos controles). */
     public static final double ZONA_MORTA = 0.08;
-    /** m/s² ao ganhar velocidade. 5,75 m/s² = 0 a 3,45 m/s em ~0,6 s (EQUIPE 18/12: +15%; era 5, antes 4). */
-    public static final double ACELERACAO = 5.75;
-    /** m/s² ao perder velocidade ou mudar de direção (EQUIPE 18/12: +15%; era 8.5, antes 7). */
-    public static final double DESACELERACAO = 9.8;
-    /** rad/s² no giro. 20.7 rad/s² = parado até o giro máximo (1,15 volta/s) em ~0,35 s (EQUIPE 18/12: +15%; era 18, antes 12). */
-    public static final double ACELERACAO_GIRO = 20.7;
+    /** m/s² ao ganhar velocidade. 5 m/s² = 0 a 3 m/s em ~0,6 s (EQUIPE 18/12: era 4; o +15% (5,75) foi desfeito). */
+    public static final double ACELERACAO = 5.0;
+    /** m/s² ao perder velocidade ou mudar de direção (EQUIPE 18/12: era 7; o +15% (9,8) foi desfeito). */
+    public static final double DESACELERACAO = 8.5;
+    /** rad/s² no giro. 18 rad/s² = parado até o giro máximo (1 volta/s) em ~0,35 s (EQUIPE 18/12: era 12; o +15% (20,7) foi desfeito). */
+    public static final double ACELERACAO_GIRO = 18.0;
     /** Abaixo disso (rad/s) o robô é considerado parado de girar e a direção é travada. */
     public static final double GIRO_PARADO_RAD_S = 0.15;
 
@@ -38,6 +38,19 @@ public class PilotagemSwerve {
     public static final double ALTURA_CHEIA_M = 0.25;
     /** Fração da aceleração/frenagem com o elevador todo em cima (centro de massa alto). */
     public static final double FATOR_MINIMO = 0.4;
+
+    // PROTEÇÃO DA BATERIA (EQUIPE 18/12) //
+    // Nos logs de 18/12 a bateria caía abaixo de 6,8 V (brownout do roboRIO: 6,75 V) nas
+    // arrancadas. Quando a tensão cai, a aceleração e o giro são reduzidos na hora; quando ela
+    // volta, sobem aos poucos (senão o robô acelera de novo e derruba a bateria outra vez).
+    /** Tensão (V) acima da qual não há limite. */
+    public static final double TENSAO_LIVRE_V = 8.5;
+    /** Tensão (V) em que a aceleração fica no mínimo. Acima do brownout (6,75 V). */
+    public static final double TENSAO_CRITICA_V = 7.2;
+    /** Fração da aceleração/giro com a bateria na tensão crítica. */
+    public static final double FATOR_BATERIA_MINIMO = 0.3;
+    /** Quanto o fator sobe por segundo depois que a tensão volta (0,3 → 1 em ~0,5 s). */
+    public static final double RECUPERACAO_POR_S = 1.5;
 
     /** rad/s de giro por rad de erro na correção de direção. */
     public static final double KP_DIRECAO = 2.0;
@@ -54,6 +67,7 @@ public class PilotagemSwerve {
     private Rotation2d alvo;
     private boolean corrigindo;
     private double fatorElevador = 1.0;
+    private double fatorBateria = 1.0;
 
     /** Stick (-1..1) para fração da velocidade (-1..1): zona morta reescalada + curva ao quadrado. */
     public static double curva(double stick) {
@@ -79,13 +93,42 @@ public class PilotagemSwerve {
         fatorElevador = fatorAceleracao(alturaM);
     }
 
+    /**
+     * Quanto da aceleração usar com a bateria nessa tensão (V): 1 acima de {@link #TENSAO_LIVRE_V},
+     * caindo em linha reta até {@link #FATOR_BATERIA_MINIMO} em {@link #TENSAO_CRITICA_V}.
+     */
+    public static double fatorTensao(double volts) {
+        double t = (TENSAO_LIVRE_V - volts) / (TENSAO_LIVRE_V - TENSAO_CRITICA_V);
+        t = Math.max(0.0, Math.min(1.0, t));
+        return 1.0 - t * (1.0 - FATOR_BATERIA_MINIMO);
+    }
+
+    /**
+     * Informa a tensão da bateria (V). Chamar uma vez por ciclo, antes de translacao/giro. Se a
+     * tensão cai, o fator cai na hora; se sobe, o fator sobe no máximo
+     * {@link #RECUPERACAO_POR_S} por segundo. Vale para aceleração, frenagem e giro.
+     */
+    public void setTensaoBateria(double volts, double dt) {
+        double alvo = fatorTensao(volts);
+        if (alvo <= fatorBateria) {
+            fatorBateria = alvo;
+        } else {
+            fatorBateria = Math.min(alvo, fatorBateria + RECUPERACAO_POR_S * Math.min(dt, DT_MAXIMO));
+        }
+    }
+
+    /** Fator atual da proteção da bateria (1 = sem limite). */
+    public double getFatorBateria() {
+        return fatorBateria;
+    }
+
     /** Velocidade pedida (m/s) → velocidade com rampa. Chamar uma vez por ciclo. */
     public double[] translacao(double pedidoX, double pedidoY, double dt) {
         if (dt > DT_MAXIMO) { zerar(); dt = DT_PADRAO; }
         double dx = pedidoX - vx, dy = pedidoY - vy;
         double distancia = Math.hypot(dx, dy);
         boolean ganhando = Math.hypot(pedidoX, pedidoY) > Math.hypot(vx, vy);
-        double maximo = (ganhando ? ACELERACAO : DESACELERACAO) * fatorElevador * dt;
+        double maximo = (ganhando ? ACELERACAO : DESACELERACAO) * fatorElevador * fatorBateria * dt;
         if (distancia > maximo) {
             vx += dx / distancia * maximo;
             vy += dy / distancia * maximo;
@@ -99,7 +142,7 @@ public class PilotagemSwerve {
     /** Giro pedido (rad/s) → giro com rampa. Chamar uma vez por ciclo. */
     public double giro(double pedido, double dt) {
         if (dt > DT_MAXIMO) { zerar(); dt = DT_PADRAO; }
-        double maximo = ACELERACAO_GIRO * dt;
+        double maximo = ACELERACAO_GIRO * fatorBateria * dt;
         w += Math.max(-maximo, Math.min(maximo, pedido - w));
         return w;
     }
