@@ -59,14 +59,24 @@ public class RobotSim {
 
     /** Liga a simulação aos motores e sensores do robô. */
     public static RobotSim doContainer(RobotContainer c) {
-        return new RobotSim(
+        RobotSim sim = new RobotSim(
             c.elevatorHardware.lider(), new DIOSim(c.elevatorHardware.fimDeCurso()),
             c.inclinerHardware.lider(), new DutyCycleEncoderSim(c.inclinerHardware.encoder()),
             c.pivotHardware.motorA(), c.pivotHardware.motorB(),
             c.intakeHardware.motor());
+        // o robô começa com 1 cubo; depois disso, só ganha peça coletando um cubo do campo
+        sim.intake.setColetaPorTempo(false);
+        sim.intake.setTemPeca(true);
+        sim.temPecaPublicado = true;
+        SmartDashboard.putBoolean("Sim/TemPeca", true);
+        c.In_Out_Sub.preCarregar();
+        return sim;
     }
 
     public void update(double dtSegundos) {
+        // alguém mudou Sim/TemPeca (ComponentesLogger ou dashboard): avisa o intake simulado
+        boolean pedido = SmartDashboard.getBoolean("Sim/TemPeca", temPecaPublicado);
+        if (pedido != temPecaPublicado) intake.setTemPeca(pedido);
 
         elevador.update(dtSegundos, tensaoBateria, InclinerConstants.anguloFisico(inclinador.getAnguloGraus()));
         inclinador.update(dtSegundos, tensaoBateria, elevador.getAlturaMetros());

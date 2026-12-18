@@ -17,15 +17,22 @@
           }
         },
         {
-          "type": "named",
+          "type": "parallel",
           "data": {
-            "name": "coleta"
-          }
-        },
-        {
-          "type": "path",
-          "data": {
-            "pathName": "Coleta"
+            "commands": [
+              {
+                "type": "named",
+                "data": {
+                  "name": "coleta"
+                }
+              },
+              {
+                "type": "path",
+                "data": {
+                  "pathName": "Coleta"
+                }
+              }
+            ]
           }
         },
         {

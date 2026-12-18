@@ -91,6 +91,11 @@ public class In_Out_Sub extends SubsystemBase{
         return estado;
     }
 
+    /** Só a simulação usa: o robô começa a partida já com o cubo. */
+    public void preCarregar() {
+        temPeca = true;
+    }
+
     /** Esquece a peça e para o rolo (reset, Absolute0). */
     public void limparPeca() {
         temPeca = false;
