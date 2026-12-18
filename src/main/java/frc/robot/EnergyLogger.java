@@ -79,9 +79,10 @@ public class EnergyLogger {
         String[] modulos = {"FE", "FD", "TE", "TD"};
         for (int i = 0; i < modulos.length; i++) {
             var modulo = drivetrain.getModule(i);
-            // Tracao: limite de corrente de ALIMENTACAO (70 A). Direcao: limite de ESTATOR (60 A).
-            adicionarTalon(modulo.getDriveMotor(), "Tração " + modulos[i], "Tração swerve", 70, "supply");
-            adicionarTalon(modulo.getSteerMotor(), "Direção " + modulos[i], "Direção swerve", 60, "estator");
+            // Tracao: limite de corrente de ALIMENTACAO (40 A). Direcao: limite de ESTATOR (40 A).
+            // Mesmos valores do TunerConstants (driveInitialConfigs / steerInitialConfigs).
+            adicionarTalon(modulo.getDriveMotor(), "Tração " + modulos[i], "Tração swerve", 40, "supply");
+            adicionarTalon(modulo.getSteerMotor(), "Direção " + modulos[i], "Direção swerve", 40, "estator");
         }
         // Temperatura muda devagar; o resto a 50 Hz para acompanhar o loop.
         List<BaseStatusSignal> temperaturas = new ArrayList<>();
