@@ -159,4 +159,38 @@ class PilotagemSwerveTest {
         // parado: 2° de novo não liga
         assertEquals(0, p.correcaoDirecao(Rotation2d.fromDegrees(2), Rotation2d.fromDegrees(0), MAX), 1e-12);
     }
+
+    // ---------- aceleração pela altura do elevador ----------
+    @Test
+    void elevadorEmbaixoNaoLimita() {
+        assertEquals(1.0, PilotagemSwerve.fatorAceleracao(0.0), 1e-12);
+        assertEquals(1.0, PilotagemSwerve.fatorAceleracao(PilotagemSwerve.ALTURA_LIVRE_M), 1e-12);
+    }
+
+    @Test
+    void elevadorEmCimaUsaOMinimoEMeioCaminhoFicaNoMeio() {
+        assertEquals(PilotagemSwerve.FATOR_MINIMO, PilotagemSwerve.fatorAceleracao(PilotagemSwerve.ALTURA_CHEIA_M), 1e-12);
+        assertEquals(PilotagemSwerve.FATOR_MINIMO, PilotagemSwerve.fatorAceleracao(1.0), 1e-12);
+        double meio = (PilotagemSwerve.ALTURA_LIVRE_M + PilotagemSwerve.ALTURA_CHEIA_M) / 2;
+        assertEquals((1.0 + PilotagemSwerve.FATOR_MINIMO) / 2, PilotagemSwerve.fatorAceleracao(meio), 1e-9);
+        assertTrue(PilotagemSwerve.FATOR_MINIMO > 0.2 && PilotagemSwerve.FATOR_MINIMO < 1.0);
+    }
+
+    @Test
+    void comElevadorAltoArrancaEFreiaMaisDevagar() {
+        PilotagemSwerve p = new PilotagemSwerve();
+        p.setAlturaElevador(PilotagemSwerve.ALTURA_CHEIA_M);
+        double[] a = p.translacao(2.5, 0, DT);
+        assertEquals(PilotagemSwerve.ACELERACAO * PilotagemSwerve.FATOR_MINIMO * DT, a[0], 1e-9);
+        for (int i = 0; i < 300; i++) p.translacao(2.5, 0, DT);
+        double[] f = p.translacao(0, 0, DT);
+        assertEquals(2.5 - PilotagemSwerve.DESACELERACAO * PilotagemSwerve.FATOR_MINIMO * DT, f[0], 1e-9);
+    }
+
+    @Test
+    void giroNaoDependeDoElevador() {
+        PilotagemSwerve p = new PilotagemSwerve();
+        p.setAlturaElevador(PilotagemSwerve.ALTURA_CHEIA_M);
+        assertEquals(PilotagemSwerve.ACELERACAO_GIRO * DT, p.giro(4.0, DT), 1e-9);
+    }
 }

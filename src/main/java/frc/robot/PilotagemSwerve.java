@@ -32,6 +32,13 @@ public class PilotagemSwerve {
     /** Abaixo disso (rad/s) o robô é considerado parado de girar e a direção é travada. */
     public static final double GIRO_PARADO_RAD_S = 0.15;
 
+    /** Altura do carro (m) até onde a aceleração é a normal. */
+    public static final double ALTURA_LIVRE_M = 0.05;
+    /** Altura do carro (m) a partir da qual a aceleração fica no mínimo (Mat3 ≈ 0,25 m). */
+    public static final double ALTURA_CHEIA_M = 0.25;
+    /** Fração da aceleração/frenagem com o elevador todo em cima (centro de massa alto). */
+    public static final double FATOR_MINIMO = 0.4;
+
     /** rad/s de giro por rad de erro na correção de direção. */
     public static final double KP_DIRECAO = 2.0;
     /** Erro (graus) a partir do qual a correção liga... */
@@ -46,6 +53,7 @@ public class PilotagemSwerve {
     private double vx, vy, w;
     private Rotation2d alvo;
     private boolean corrigindo;
+    private double fatorElevador = 1.0;
 
     /** Stick (-1..1) para fração da velocidade (-1..1): zona morta reescalada + curva ao quadrado. */
     public static double curva(double stick) {
@@ -55,13 +63,29 @@ public class PilotagemSwerve {
         return Math.copySign(x * x, stick);
     }
 
+    /**
+     * Quanto da aceleração usar com o carro do elevador nessa altura (m): 1 embaixo, caindo em
+     * linha reta até {@link #FATOR_MINIMO} em cima. Com o elevador alto o centro de massa sobe e
+     * arrancar ou frear forte pode tombar o robô.
+     */
+    public static double fatorAceleracao(double alturaM) {
+        double t = (alturaM - ALTURA_LIVRE_M) / (ALTURA_CHEIA_M - ALTURA_LIVRE_M);
+        t = Math.max(0.0, Math.min(1.0, t));
+        return 1.0 - t * (1.0 - FATOR_MINIMO);
+    }
+
+    /** Informa a altura atual do carro (m). Vale para aceleração e frenagem, não para o giro. */
+    public void setAlturaElevador(double alturaM) {
+        fatorElevador = fatorAceleracao(alturaM);
+    }
+
     /** Velocidade pedida (m/s) → velocidade com rampa. Chamar uma vez por ciclo. */
     public double[] translacao(double pedidoX, double pedidoY, double dt) {
         if (dt > DT_MAXIMO) { zerar(); dt = DT_PADRAO; }
         double dx = pedidoX - vx, dy = pedidoY - vy;
         double distancia = Math.hypot(dx, dy);
         boolean ganhando = Math.hypot(pedidoX, pedidoY) > Math.hypot(vx, vy);
-        double maximo = (ganhando ? ACELERACAO : DESACELERACAO) * dt;
+        double maximo = (ganhando ? ACELERACAO : DESACELERACAO) * fatorElevador * dt;
         if (distancia > maximo) {
             vx += dx / distancia * maximo;
             vy += dy / distancia * maximo;

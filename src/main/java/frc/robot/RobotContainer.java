@@ -294,6 +294,7 @@ public class RobotContainer {
 
                     // robotCentricMode é o modo devagar (gatilho esquerdo + bumper esquerdo)
                     double velocidade = robotCentricMode ? LowSpeed : MediumSpeed;
+                    pilotagem.setAlturaElevador(ModeloRobo.alturaDoEncoder(ElevatorSub.getPosicao()));
                     double[] v = pilotagem.translacao(
                         PilotagemSwerve.curva(-joystick.getLeftY()) * velocidade,
                         PilotagemSwerve.curva(-joystick.getLeftX()) * velocidade,
