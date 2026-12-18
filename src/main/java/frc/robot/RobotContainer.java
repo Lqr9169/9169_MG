@@ -8,9 +8,11 @@ import com.pathplanner.lib.auto.NamedCommands;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
+import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
@@ -48,9 +50,9 @@ public class RobotContainer {
 
     private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top
                                                                                         // speed
-    private double MediumSpeed = 1.0 * MetersPerSecond.of(3.45).in(MetersPerSecond); // EQUIPE 18/12: +15% (era 3.0, antes 2.5)
+    private double MediumSpeed = 1.0 * MetersPerSecond.of(3.0).in(MetersPerSecond); // EQUIPE 18/12: era 2.5 (o +15%, 3.45, foi desfeito)
     private double LowSpeed = 1.0 * MetersPerSecond.of(1.5).in(MetersPerSecond);
-    private double MaxAngularRate = RotationsPerSecond.of(1.15).in(RadiansPerSecond); // EQUIPE 18/12: +15% (era 1.0, antes 0.75)
+    private double MaxAngularRate = RotationsPerSecond.of(1.0).in(RadiansPerSecond); // EQUIPE 18/12: 1 volta/s, era 0.75 (o +15%, 1.15, foi desfeito)
                                                                                       // max angular velocity
 
     /* Setting up bindings for necessary control of the swerve drive platform */
@@ -245,6 +247,9 @@ public class RobotContainer {
                 )
             );
 
+        // RB FORA DA SEQUÊNCIA: dispara sempre (20%), sem precisar escolher uma posição antes //
+            sequential_OutTake.ligarDisparoAvulso(joystick.rightBumper(), In_Out_Sub, In_Out_Constants.Tensao_Disparo_RB);
+
         // BOTÃO RESET //
             joystick.back().onTrue(
                 new Absolute0(
@@ -296,6 +301,8 @@ public class RobotContainer {
                     // robotCentricMode é o modo devagar (gatilho esquerdo + bumper esquerdo)
                     double velocidade = robotCentricMode ? LowSpeed : MediumSpeed;
                     pilotagem.setAlturaElevador(ModeloRobo.alturaDoEncoder(ElevatorSub.getPosicao()));
+                    pilotagem.setTensaoBateria(RobotController.getBatteryVoltage(), dt);
+                    Logger.recordOutput("Drive/FatorBateria", pilotagem.getFatorBateria());
                     double[] v = pilotagem.translacao(
                         PilotagemSwerve.curva(-joystick.getLeftY()) * velocidade,
                         PilotagemSwerve.curva(-joystick.getLeftX()) * velocidade,

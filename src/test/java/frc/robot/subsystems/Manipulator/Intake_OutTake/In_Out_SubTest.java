@@ -250,8 +250,8 @@ class In_Out_SubTest {
     @Test
     void constantesEmVolts() {
         assertEquals(6.0, Tensao_Intake, 1e-9);
-        assertEquals(-7.2, Tensao_Outtake, 1e-9);
-        assertEquals(-2.4, Tensao_OuttakeT, 1e-9);
+        assertEquals(-3.6, Tensao_Outtake, 1e-9);   // EQUIPE 18/12: 30%
+        assertEquals(-3.6, Tensao_OuttakeT, 1e-9);  // EQUIPE 18/12: 30%
         assertEquals(2.4, Tensao_Hold, 1e-9);
         assertEquals(26, LIMITE_PECA_AMPS, 1e-9);
         assertEquals(0.1, TEMPO_PECA_S, 1e-9);
